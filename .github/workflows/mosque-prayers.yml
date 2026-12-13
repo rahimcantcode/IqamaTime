@@ -3,7 +3,7 @@ name: Scrape Prayer Times
 on:
   push:
     branches: [main]
-    paths: ['scrapers/**', '.github/workflows/mosque-prayers.yml']
+    paths: ['scrapers/**', 'package.json', 'package-lock.json', '.github/workflows/mosque-prayers.yml']
   schedule:
     - cron: '17 6 * * *'   # After midnight in Dallas throughout the year
   workflow_dispatch:         # allow manual run from GitHub Actions tab

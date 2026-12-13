@@ -3,7 +3,7 @@ name: Scrape Community Events
 on:
   push:
     branches: [main]
-    paths: ['scrapers/**', '.github/workflows/mosque-events.yml']
+    paths: ['scrapers/**', 'package.json', 'package-lock.json', '.github/workflows/mosque-events.yml']
   schedule:
     - cron: '0 12 * * 1'
   workflow_dispatch:
