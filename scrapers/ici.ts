@@ -13,16 +13,29 @@ import { upsertPrayerTimes, logScrape, todayDate, TimesOnly } from './database'
 
 const MASJID_NAME = 'Islamic Center of Irving'
 const URL = 'https://www.irvingmasjid.org'
+const DAILY_URL = `${URL}/daily-prayer-time/`
+
+export async function fetchIrvingPage(fetchPage = async (url: string) => {
+  const { data } = await axios.get<string>(url, {
+    timeout: 30000,
+    headers: { 'User-Agent': 'Mozilla/5.0 (compatible; IqamaTimeBot/1.0)' },
+  })
+  return data
+}) {
+  try {
+    return { html: await fetchPage(URL), sourceUrl: URL }
+  } catch (error) {
+    logger.warn(MASJID_NAME, `Homepage unavailable; trying official daily prayer page: ${String(error)}`)
+    return { html: await fetchPage(DAILY_URL), sourceUrl: DAILY_URL }
+  }
+}
 
 export async function scrapeICI(): Promise<void> {
   const start = logger.scrapeStart(MASJID_NAME)
   const date  = todayDate()
 
   try {
-    const { data: html } = await axios.get(URL, {
-      timeout: 15000,
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; IqamaTimeBot/1.0)' },
-    })
+    const { html, sourceUrl } = await fetchIrvingPage()
 
     const $ = cheerio.load(html)
     const times: TimesOnly = {
@@ -56,7 +69,7 @@ export async function scrapeICI(): Promise<void> {
       jumaIndex++
     })
 
-    await upsertPrayerTimes({ masjidName: MASJID_NAME, date, sourceUrl: URL, ...times })
+    await upsertPrayerTimes({ masjidName: MASJID_NAME, date, sourceUrl, ...times })
     const dur = logger.scrapeEnd(MASJID_NAME, start, true)
     await logScrape(MASJID_NAME, true, dur)
   } catch (err: unknown) {

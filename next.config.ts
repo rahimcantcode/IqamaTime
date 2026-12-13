@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   // but Vercel's file tracer misses it. Force-include it for the scrape route.
   outputFileTracingIncludes: {
     '/api/scrape': ['./node_modules/playwright-core/browsers.json'],
+    '/api/scrape-events': ['./node_modules/playwright-core/browsers.json'],
   },
 
   async headers() {

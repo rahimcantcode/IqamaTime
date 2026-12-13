@@ -54,13 +54,21 @@ npm run scrape
 ## Refresh and verification
 
 Prayer schedules refresh at 06:17 UTC daily, after midnight in Dallas in both
-standard and daylight time. Vercel runs `/api/scrape`; the active GitHub backup
-is `.github/workflows/mosque-prayers.yml`. Community events refresh weekly via
-Vercel and `.github/workflows/mosque-events.yml`. GitHub may disable schedules
-after 60 days of repository inactivity; the independent Vercel schedules remain.
-Both HTTP refresh routes require a Bearer token matching `CRON_SECRET` or
-`SCRAPE_SECRET`. Set `CRON_SECRET` in production so Vercel sends it automatically.
+standard and daylight time, through `.github/workflows/mosque-prayers.yml`.
+Community events refresh Mondays at 12:00 UTC through
+`.github/workflows/mosque-events.yml`. Both use Ubuntu 24.04, which supports the
+locked Playwright version. Duplicate Vercel cron jobs are removed to avoid
+running browser scrapers against the hosting account's CPU allowance.
+GitHub may disable schedules after 60 days of repository inactivity; the weekly
+health review must verify that both workflows remain enabled and successful.
+Both HTTP refresh routes remain available for manual recovery and require a
+Bearer token matching `CRON_SECRET` or `SCRAPE_SECRET`.
 Never treat the caller-controlled `x-vercel-cron` header as authentication.
+
+Sachse events include the official embedded calendar's current and next month,
+with dates and times read in America/Chicago. A bounded calendar window must
+not retire unseen future listings. Irving falls back to its official daily
+prayer page when the homepage cannot be fetched.
 
 Run `npm test`, `npm run lint`, and `npm run build` before publishing.
 Run a read-only source check with `SCRAPE_DRY_RUN=1 npm run scrape`.

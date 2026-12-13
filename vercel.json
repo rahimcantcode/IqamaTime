@@ -1,14 +1,4 @@
 {
-  "crons": [
-    {
-      "path": "/api/scrape",
-      "schedule": "17 6 * * *"
-    },
-    {
-      "path": "/api/scrape-events",
-      "schedule": "0 13 * * 0"
-    }
-  ],
   "headers": [
     {
       "source": "/sw.js",

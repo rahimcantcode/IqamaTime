@@ -28,6 +28,10 @@ export async function collectSourceSnapshot(source: EventSource, fetchPage = fet
     const url = new URL(path, source.url).toString()
     const html = await fetchPage(url)
     const pageEvents = parseEventPage(html, source, url)
+    if (source.url === 'https://sachsemasjid.org' && path === '/sms-events-calendar/') {
+      const { collectStyledCalendar } = await import('./styled-calendar')
+      pageEvents.push(...await collectStyledCalendar(html, source, url))
+    }
     const cancellations = cancelledEventUrls(html, url)
     if (!pageEvents.length && !cancellations.length) throw new Error(`${source.name}: no events parsed from ${url}; preserving previous feed`)
     events.push(...pageEvents)
@@ -47,7 +51,8 @@ export async function scrapeAllCommunityEvents(): Promise<void> {
   for (const source of EVENT_SOURCES) {
     try {
       const events = await collectSourceEvents(source)
-      await replaceCommunityEventsForSource({ masjidName: source.masjidName, sourceName: source.name, events, retireMissing: true })
+      // A rendered calendar is a bounded date window; do not retire unseen future listings.
+      await replaceCommunityEventsForSource({ masjidName: source.masjidName, sourceName: source.name, events, retireMissing: source.url !== 'https://sachsemasjid.org' })
       console.log(`${source.name}: refreshed ${events.length} events`)
     } catch (error) {
       const message = `${source.name}: ${error instanceof Error ? error.message : String(error)}`
