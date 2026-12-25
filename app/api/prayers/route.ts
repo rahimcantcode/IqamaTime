@@ -1,3 +1,5 @@
+import catalog from '@/data/dfw.json'
+import { mergeTimes } from '@/lib/friday'
 import { dallasDate, previousDate } from '@/lib/dallas-date'
 import { NextResponse } from 'next/server'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
@@ -23,20 +25,20 @@ export async function GET() {
 
     if (m) return NextResponse.json({ error: m.message }, { status: 500 })
 
-    const yesterday = previousDate(today)
+    let from = today
+    for (let i = 0; i < 6; i++) from = previousDate(from)
     const { data: prayerTimes, error: ptErr } = await supabase
       .from('prayer_times')
       .select('*')
-      .in('date', [today, yesterday])
+      .gte('date', from).lte('date', today)
 
     if (ptErr) return NextResponse.json({ error: ptErr.message }, { status: 500 })
 
     const merged = (masjids ?? []).map(masjid => ({
       ...masjid,
-      prayer_times:
-        prayerTimes?.find(pt => pt.masjid_id === masjid.id && pt.date === today) ??
-        prayerTimes?.find(pt => pt.masjid_id === masjid.id && pt.date === yesterday) ??
-        null,
+      friday_kind: catalog.find(m=>m.name===masjid.name)?.friday,
+      friday_venue: catalog.find(m=>m.name===masjid.name)?.fridayVenue,
+      prayer_times: mergeTimes(prayerTimes ?? [], masjid.id, today),
     }))
 
     return NextResponse.json(merged, {

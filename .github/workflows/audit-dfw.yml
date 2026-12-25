@@ -1,0 +1,56 @@
+name: Review public DFW timetables
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install chromium --with-deps
+      - run: node scripts/audit-dfw.mjs
+      - run: node scripts/check-live.mjs
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: timetable-review
+          path: audit/
+          retention-days: 3
+      - run: npm run scrape
+        if: always()
+        env:
+          SCRAPE_DRY_RUN: '1'
+          TZ: America/Chicago
+  mobile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install chromium --only-shell
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:4567
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: fixture
+          NEXT_PUBLIC_NEARBY_PROMPT: '1'
+      - run: node scripts/nearby-smoke.mjs
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:4567
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: fixture
+          NEXT_PUBLIC_NEARBY_PROMPT: '1'

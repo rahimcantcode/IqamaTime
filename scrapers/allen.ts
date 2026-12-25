@@ -32,6 +32,7 @@ export async function scrapeAllen(): Promise<void> {
       jummah1: null, jummah2: null, jummah3: null,
     }
 
+    let maghribAfterFive = false
     $('table tr').each((_, row) => {
       const label = $(row).find('p.prayer-label').text().toLowerCase().trim()
       if (!label) return
@@ -46,8 +47,8 @@ export async function scrapeAllen(): Promise<void> {
       }
 
       // iqama is in the 2nd p.btn (index 1); adhan is index 0
-      const adhan = btns[0] ?? null
-      const iqama = btns[1] ?? adhan
+      const iqama = btns[1] ?? null
+      if (label.includes('maghrib')) maghribAfterFive = /sunset/i.test(btns[0]) && /after\s*5\s*mins?/i.test(iqama ?? '')
 
       if (label.includes('fajr'))                                                    times.fajr    = normalizeTime(iqama)
       if (label.includes('duhr') || label.includes('dhuhr') || label.includes('duhar') || label.includes('zuhr')) times.dhuhr   = normalizeTime(iqama)
@@ -56,7 +57,7 @@ export async function scrapeAllen(): Promise<void> {
       if (label.includes('isha'))                                                    times.isha    = normalizeTime(iqama)
     })
 
-    if (!times.maghrib) times.maghrib = await sunsetPlus(5)
+    if (!times.maghrib && maghribAfterFive) times.maghrib = await sunsetPlus(5)
 
     await upsertPrayerTimes({ masjidName: MASJID_NAME, date, sourceUrl: URL, ...times })
     const dur = logger.scrapeEnd(MASJID_NAME, start, true)

@@ -340,7 +340,7 @@ export default function PrayerFocusRail({ cards, initialIndex }: Props) {
           className="mb-3 px-7 text-[0.65rem] font-semibold uppercase tracking-[0.18em]"
           style={{ color: 'var(--text-muted)' }}
         >
-          Iqama Times
+          {card.prayer.key === 'jummah' ? 'Friday services · check khutbah and salah on the masjid site' : 'Iqama Times'}
         </h2>
 
         <AnimatePresence mode="wait" initial={false}>

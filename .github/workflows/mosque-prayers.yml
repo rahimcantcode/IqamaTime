@@ -3,9 +3,10 @@ name: Scrape Prayer Times
 on:
   push:
     branches: [main]
-    paths: ['scrapers/**', 'package.json', 'package-lock.json', '.github/workflows/mosque-prayers.yml']
+    paths: ['scrapers/**', 'data/dfw*.json', 'package.json', 'package-lock.json', '.github/workflows/mosque-prayers.yml']
   schedule:
-    - cron: '17 6 * * *'   # After midnight in Dallas throughout the year
+    - cron: '17 6,10 * * *'   # After Dallas midnight and again before Fajr
+    - cron: '37 15 * * 5'   # Friday morning service update
   workflow_dispatch:         # allow manual run from GitHub Actions tab
 
 permissions:
@@ -19,11 +20,12 @@ jobs:
   scrape:
     # Playwright 1.60 supports Ubuntu 24.04; ubuntu-latest now resolves to 26.04.
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 18
 
     steps:
       - uses: actions/checkout@v4
-
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -38,5 +40,10 @@ jobs:
       - name: Run scrapers
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          TZ: America/Chicago
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node --import tsx scrapers/scrape_all.ts
+
+      - name: Verify public v2 page and Dallas date
+        if: always()
+        run: node scripts/check-live.mjs

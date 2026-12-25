@@ -167,12 +167,17 @@ export default function MasjidList({ iqamaTimes, isJummah = false, accentColor }
                   </>
                 )
               })()}
+              {isJummah && entry.masjid.friday_venue && <p className="text-xs">{entry.masjid.friday_venue}</p>}
+              {entry.iqama && <a href={entry.masjid.website_url} target="_blank" rel="noopener noreferrer"
+                className="mt-1 text-xs underline underline-offset-4" style={{ color: 'var(--text-secondary)' }}>
+                {isJummah ? (entry.masjid.friday_kind ?? 'Service') + ' · Website' : 'Website'}
+              </a>}
             </div>
 
             {/* Time(s) + directions */}
             <div className="ml-4 flex shrink-0 flex-col items-end gap-1.5">
               {entry.iqama ? (
-                <TimePill time={entry.iqama} isPast={entry.isPast} accent={accentColor} />
+                <TimePill time={entry.iqama} isPast={isJummah ? isTimePast(entry.iqama) : entry.isPast} accent={accentColor} />
               ) : (
                 <a href={entry.sourceUrl ?? entry.masjid.website_url} target="_blank" rel="noopener noreferrer" className="text-xs underline" style={{ color: 'var(--text-muted)' }}>Check website</a>
               )}
@@ -184,7 +189,7 @@ export default function MasjidList({ iqamaTimes, isJummah = false, accentColor }
                 <TimePill time={entry.iqama3} isPast={isTimePast(entry.iqama3)} accent={accentColor} />
               )}
               <a
-                href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${entry.masjid.name}, ${entry.masjid.city}`)}`}
+                href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(isJummah && entry.masjid.friday_venue ? entry.masjid.friday_venue : `${entry.masjid.name}, ${entry.masjid.city}`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={e => e.stopPropagation()}

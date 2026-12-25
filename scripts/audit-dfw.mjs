@@ -1,0 +1,51 @@
+import { chromium } from 'playwright'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import catalog from '../data/dfw.json' with { type: 'json' }
+
+// Public sources only. This job has no database access or application secrets.
+mkdirSync('audit', { recursive: true })
+const browser = await chromium.launch()
+const queue = catalog.filter(s => s.adapter !== 'directory' && s.adapter !== 'hold')
+async function inspect() {
+  while (queue.length) {
+    const s = queue.shift()
+    const page = await browser.newPage({ timezoneId: 'America/Chicago', viewport: { width: 1200, height: 850 } })
+    try {
+      await page.goto(s.url, { waitUntil: 'domcontentloaded', timeout: 25000 })
+      await page.getByText(/faj[ar]|iqama|khutba/i).first().waitFor({ timeout: 5500 }).catch(() => {})
+      await page.waitForTimeout(1500)
+      for (const [i, frame] of page.frames().entries()) {
+        const body = await frame.locator('body').innerText({timeout: 1800}).catch(() => '')
+        const match = body.search(/fajr|fajar|khutba|iqama/i)
+        if (match < 0 && i) continue
+        const lines = body.slice(Math.max(0,match-85),match+800).replace(/\s+/g,' ')
+        console.log('SOURCE', s.id, i, frame.url().split('?')[0].slice(0,100), lines)
+        writeFileSync('audit/'+s.id+'-'+i+'.txt',body.slice(0,55000))
+        if (match >= 0) await frame.getByText(/fajr|fajar/i).first().scrollIntoViewIfNeeded({timeout:1300}).catch(()=>{})
+        await page.screenshot({path:'audit/'+s.id+'-'+i+'.jpg',quality:72,timeout:5000})
+      }
+      const tab=page.getByText(/Jummah\/Other Prayer/i)
+      if (await tab.count()) {
+        await tab.first().click({timeout:2500})
+        await page.screenshot({path:'audit/'+s.id+'-fri.jpg',quality:75})
+        console.log('FRIDAY',s.id,(await page.locator('#jummah').innerText({timeout:1500})).slice(0,400).replace(/\s+/g,' '))
+      }
+    } catch (err) { console.warn('UNREADABLE',s.id,err.message.split('\n')[0]) }
+    finally { await page.close() }
+  }
+}
+async function geocode() {
+  const addresses=catalog.filter(s=>!['directory','hold'].includes(s.adapter))
+  const form=new FormData()
+  form.set('benchmark','Public_AR_Current')
+  const csv=addresses.map(s=>[s.id,s.street.split(',')[0],s.city.split(' / ')[0],'TX',''].join(',')).join('\n')
+  form.set('addressFile',new Blob([csv+'\n'],{type:'text/csv'}),'masjids.csv')
+  const r=await fetch('https://geocoding.geo.census.gov/geocoder/locations/addressbatch',{method:'POST',body:form,signal:AbortSignal.timeout(90000)})
+  if(!r.ok) throw Error('Census '+r.status)
+  const rows=await r.text()
+  writeFileSync('audit/addresses.csv',rows)
+  for(const row of rows.split('\n'))console.log('SITEADDR',row.slice(0,235))
+}
+try {
+  await Promise.all([geocode().catch(e=>console.warn(e.message)),inspect(),inspect(),inspect()])
+} finally {await browser.close()}

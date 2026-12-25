@@ -20,6 +20,22 @@ function pickActiveTime(line: string, activeIdx: number): string | null {
   return all[Math.min(activeIdx, all.length - 1)]
 }
 
+export function activePeriod(date: string, periods: number[][]) {
+  // Anchor the first advertised date to the most recent occurrence, then
+  // advance the year only when the published columns cross New Year.
+  let year = Number(date.slice(0,4))
+  let previous = 0
+  let active = 0
+  periods.forEach(([m,d],index) => {
+    const stamp = m * 100 + d
+    if (index === 0 && stamp > Number(date.slice(5).replace('-', ''))) year--
+    if (stamp < previous) year++
+    if (Date.UTC(year,m-1,d) <= Date.parse(date)) active = index
+    previous = stamp
+  })
+  return active
+}
+
 export async function scrapeQalam(): Promise<void> {
   const start = logger.scrapeStart(MASJID_NAME)
   const date  = todayDate()
@@ -51,14 +67,7 @@ export async function scrapeQalam(): Promise<void> {
     if (scheduleText) {
       // Find all "From M/D" period start dates and determine which is active
       const periodMatches = [...scheduleText.matchAll(/From\s+(\d+)\/(\d+)/gi)]
-      const today = new Date()
-      let activeIdx = 0
-      for (let i = 0; i < periodMatches.length; i++) {
-        const month = parseInt(periodMatches[i][1])
-        const day   = parseInt(periodMatches[i][2])
-        const pd    = new Date(today.getFullYear(), month - 1, day)
-        if (pd <= today) activeIdx = i
-      }
+      const activeIdx = activePeriod(date, periodMatches.map(m => [Number(m[1]), Number(m[2])]))
 
       // Each line of the schedule is a prayer with potentially two times (one per period)
       for (const line of scheduleText.split('\n')) {

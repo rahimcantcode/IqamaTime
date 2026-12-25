@@ -10,6 +10,8 @@ import { useSettings } from '@/hooks/useSettings'
 import AppHeader from './app-header'
 import PrayerFocusRail from './prayer-focus-rail'
 import SettingsSheet from './settings-sheet'
+import Nearby from './nearby'
+import FridayTimes from './friday-times'
 import BottomNav from './bottom-nav'
 import FirstVisitGuide from './first-visit-guide'
 
@@ -37,17 +39,19 @@ export default function Dashboard({ data, adhanTimes }: Props) {
   }, [router])
   const isFriday = isFridayToday()
   const prayers  = getPrayersForDay(isFriday)
-  const { settings, loaded } = useSettings()
+  const { settings, loaded, chooseMasjids } = useSettings()
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   const visibleData = useMemo(() => {
     if (!loaded || settings.selectedMasjidIds.length === 0) return data
-    return data.filter(d => settings.selectedMasjidIds.includes(d.id))
+    const lookup = new Map(data.map(row => [row.id, row]))
+    const selected = settings.selectedMasjidIds.flatMap(id => lookup.get(id) ?? [])
+    return selected.length ? selected : data
   }, [data, settings.selectedMasjidIds, loaded])
 
   const jummahTime = useMemo(() => {
     for (const entry of visibleData) {
-      if (entry.prayer_times?.jummah1) return entry.prayer_times.jummah1
+      if (entry.prayer_times?.date === dallasDate() && entry.prayer_times?.jummah1) return entry.prayer_times.jummah1
     }
     return null
   }, [visibleData])
@@ -74,11 +78,11 @@ export default function Dashboard({ data, adhanTimes }: Props) {
         let iqama3: string | null = null
 
         if (pt) {
-          if (pKey === 'jummah') {
+          if (pKey === 'jummah' && pt.date === dallasDate(clock)) {
             iqama  = pt.jummah1 ?? null
             iqama2 = pt.jummah2 ?? null
             iqama3 = pt.jummah3 ?? null
-          } else {
+          } else if (pKey !== 'jummah') {
             iqama = pt[pKey as keyof typeof pt] as string | null
           }
         }
@@ -88,7 +92,7 @@ export default function Dashboard({ data, adhanTimes }: Props) {
           iqama,
           iqama2,
           iqama3,
-          isPast: isPast(iqama, clock),
+          isPast: isPast(iqama3 ?? iqama2 ?? iqama, clock),
           stale: !!pt && pt.date !== dallasDate(),
           sourceUrl: pt?.source_url ?? entry.website_url,
         }
@@ -122,6 +126,11 @@ export default function Dashboard({ data, adhanTimes }: Props) {
           onSettingsOpen={() => setSettingsOpen(true)}
         />
 
+        {loaded && data.length > 0 && <>
+          <Nearby data={data} onSelect={chooseMasjids} automatic={process.env.NEXT_PUBLIC_NEARBY_PROMPT === '1'} />
+          <FridayTimes rows={visibleData} today={dallasDate(clock)} />
+        </>}
+
         <PrayerFocusRail
           cards={cards}
           initialIndex={initialIndex}
@@ -131,7 +140,9 @@ export default function Dashboard({ data, adhanTimes }: Props) {
       <SettingsSheet
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
-        masjids={data.map(d => d)}
+        masjids={data}
+        selected={settings.selectedMasjidIds}
+        choose={chooseMasjids}
       />
 
       {!data.length && <p role="status" className="mx-5 rounded-xl bg-white p-4 text-sm">Prayer data is temporarily unavailable. Please check your masjid website.</p>}
