@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseDFW } from './dfw-parser'
+import { posterTimes } from './poster-times'
 import { activePeriod } from './qalam'
 import catalog from '../data/dfw.json'
 import coordinates from '../data/dfw-coordinates.json'
@@ -31,6 +32,8 @@ test('Southlake separates three Friday services and rejects a dated prior day',(
   const body='Prayer Timings Friday, Dec 25, 2026 Fajr Starts 6:16 AM Iqamah 6:30 AM Dhuhr Starts 12:29 PM Iqamah 1:45 PM Asr Starts 3:51 PM Iqamah 4:15 PM Maghrib Starts 5:29 PM Iqamah 5:34 PM Isha Starts 6:41 PM Iqamah 7:30 PM Jumu’ah 1 Khutbah 12:25 PM Salah 12:45 PM Jumu’ah 2 Khutbah 1:25 PM Salah 1:40 PM Jumu’ah 3 Khutbah 2:15 PM Salah 2:30 PM'
   const t=parseDFW(1,body,date)
   assert.deepEqual([t.jummah1,t.jummah2,t.jummah3],['12:45 PM','1:40 PM','2:30 PM'])
+  const afterFajr=parseDFW(1,body.replace('1 Khutbah','1 , NEXT PRAYER Khutbah'),date)
+  assert.deepEqual([afterFajr.jummah1,afterFajr.jummah2,afterFajr.jummah3],['12:45 PM','1:40 PM','2:30 PM'])
   assert.throws(()=>parseDFW(1,body,'2026-12-26'),/Source shows/)
 })
 test('date ranges roll over at Dallas New Year',()=>{
@@ -69,4 +72,13 @@ test('FaithfulTimes bilingual view has the same offset as the small widget',()=>
 test('Coppell takes both iqamah times from the official MasjidApps table',()=>{
   const t=parseDFW(28,'Salah Adhan Iqamah Fajr 06:15 AM 06:45 AM Sunrise 07:29 AM Dhuhr 12:28 PM 02:00 PM Asr 03:10 PM 04:00 PM Maghrib 05:28 PM 05:33 PM Isha 06:41 PM 07:30 PM Jummah 01:15 PM 01:35 PM Khateeb Jummah 2 02:30 PM 02:50 PM', date)
   assert.deepEqual([t.asr,t.isha,t.jummah1,t.jummah2],['4:00 PM','7:30 PM','1:35 PM','2:50 PM'])
+})
+
+test('image schedules respect effective dates, offsets, and only one service for two calls',()=>{
+  const t=posterTimes(15,date,1049)
+  assert.deepEqual([t.fajr,t.asr,t.maghrib,t.jummah1,t.jummah2],['6:30 AM','4:30 PM','5:29 PM','1:30 PM',null])
+  assert.equal(posterTimes(19,date,1050).maghrib,'5:40 PM')
+  assert.throws(()=>posterTimes(15,'2027-01-11',1040))
+  assert.throws(()=>posterTimes(19,'2027-10-31',1040))
+  assert.throws(()=>posterTimes(19,date,undefined))
 })

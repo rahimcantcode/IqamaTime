@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { distanceMiles, nearestMasjids, locateZip } from './nearby'
-import { mergeTimes, nextFriday } from './friday'
+import { mergeTimes, nextFriday, upcomingFridayService } from './friday'
 import type { PrayerTimes, MasjidWithPrayers } from '../types'
 
 const today = '2026-12-25'
@@ -40,4 +40,15 @@ test('Friday services survive missing weekday rows, expire on Saturday and never
   const updated=mergeTimes([prior,{...row,jummah1:'1:00 PM'}],'a',today)
   assert.equal(updated?.jummah1,'1:00 PM')
   assert.equal(updated?.jummah2,null)
+})
+
+test('Friday countdown follows the earliest remaining service across the selected masjids',()=>{
+  const rows = [
+    {prayer_times:{...row, jummah1:'12:15 PM',jummah2:'1:45 PM'}},
+    {prayer_times:{...row, jummah1:'12:00 PM',jummah2:'1:10 PM',jummah3:'2:30 PM'}},
+    {prayer_times:{...row, date:'2026-12-24',jummah1:'1:05 PM'}}
+  ]
+  assert.equal(upcomingFridayService(rows,new Date('2026-12-25T19:00:00Z')),'1:10 PM')
+  assert.equal(upcomingFridayService(rows,new Date('2026-12-25T20:00:00Z')),'2:30 PM')
+  assert.equal(upcomingFridayService(rows,new Date('2026-12-25T21:00:00Z')),null)
 })

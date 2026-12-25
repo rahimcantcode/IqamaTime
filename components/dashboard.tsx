@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { dallasDate, dallasMinutes } from '@/lib/dallas-date'
 import { MasjidWithPrayers, PrayerCardData, MasjidIqamaTime, PrayerKey, AdhanTimes } from '@/types'
 import { getPrayersForDay, getNextPrayerIndex, parseTime } from '@/lib/prayer-utils'
+import { upcomingFridayService } from '@/lib/friday'
 import { isFridayToday } from '@/lib/utils'
 import { useSettings } from '@/hooks/useSettings'
 import AppHeader from './app-header'
@@ -49,12 +50,7 @@ export default function Dashboard({ data, adhanTimes }: Props) {
     return selected.length ? selected : data
   }, [data, settings.selectedMasjidIds, loaded])
 
-  const jummahTime = useMemo(() => {
-    for (const entry of visibleData) {
-      if (entry.prayer_times?.date === dallasDate() && entry.prayer_times?.jummah1) return entry.prayer_times.jummah1
-    }
-    return null
-  }, [visibleData])
+  const jummahTime = useMemo(() => upcomingFridayService(visibleData, clock), [visibleData, clock])
 
   const timesForIndex = useMemo<Record<PrayerKey, string | null>>(() => ({
     fajr:    adhanTimes.fajr,

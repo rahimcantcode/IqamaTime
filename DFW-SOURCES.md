@@ -1,6 +1,6 @@
 # DFW prayer sources
 
-Reviewed December 25, 2026. The catalog contains 14 prior integrations, 29 new integrations, 23 sources awaiting a reliable timetable, 13 directory leads and 17 records on hold. Research candidates can overlap. A listing does not establish affiliation, public access or current operation. A configured source still needs a successful refresh for the Dallas date. Nearby uses current schedules with verified coordinates.
+Reviewed December 25, 2026. The catalog contains 14 prior integrations, 33 new integrations, 19 sources awaiting a reliable timetable, 13 directory leads and 17 records on hold. Research candidates can overlap. A listing does not establish affiliation, public access or current operation. A configured source still needs a successful refresh for the Dallas date. Nearby uses current schedules with verified coordinates.
 
 GitHub Actions schedules prayer refreshes daily at 06:17 and 10:17 UTC and on Fridays at 15:37 UTC. Starts can be delayed. The events job runs on Mondays at 12:00 UTC. Run **Review public DFW timetables** manually for screenshots, mobile checks, a dry run and a public check.
 
@@ -39,11 +39,11 @@ The one-time in-app prompt is gated by `NEXT_PUBLIC_NEARBY_PROMPT=1` at build ti
 | 12 | Mansfield Islamic Center | Arlington | [mansfieldmasjid.org](https://mansfieldmasjid.org/prayer-times) [Link 2](https://mansfieldmasjid.org/) | Integrated | Yes | Friday - Salah |
 | 13 | Arlington Center Masjid (ISAT) | Arlington | [www.centermasjid.org](https://www.centermasjid.org/isat/ClockMain) [Link 2](https://cmzapp.com/masjids/details/arlington-central-mosque-islamic-society-of-arlington-isat-642c7905b291d4c6300aa4b5) | Pending | Pending | The clock showed Asr after Maghrib. |
 | 14 | Dar El-Quran | Arlington | [darelquran.org](https://darelquran.org/prayer-times) [Link 2](https://darelquran.org/newmasjid) | Integrated | Yes | Friday - Service |
-| 15 | Zia Ul-Quran Masjid | Arlington | [www.ziaulquranmasjid.com](https://www.ziaulquranmasjid.com/) | Pending | Pending | Image timetable. Verify effective dates. |
+| 15 | Zia Ul-Quran Masjid | Arlington | [Website](https://www.ziaulquranmasjid.com/) | Integrated | Yes | First adhan. Expires January 10, 2027. |
 | 16 | Masjid Albani (Xhamia Shqiptare DFW) | Bedford | [cmzapp.com](https://cmzapp.com/masjids/details/xhamia-shqiptare-dfw-masjid-albani-642c7945b291d4c6300aa619) | Pending | Pending | Calculated times only. |
 | 17 | Dar Alhuda | Hurst | [www.daralhudamasjid.com](https://www.daralhudamasjid.com/) | Integrated | Yes | Friday - Salah |
 | 18 | Islamic Center of Lake Worth | Fort Worth | [www.icolakeworth.org](https://www.icolakeworth.org/) | Integrated | Yes | Friday - Service |
-| 19 | Al-Mu’min Mosque | Fort Worth | [www.almuminmosque.org](https://www.almuminmosque.org/home) | Pending | Pending | Annual image timetable and blocked embed. |
+| 19 | Al-Mu’min Mosque | Fort Worth | [Website](https://www.almuminmosque.org/prayertimes) | Integrated | Yes | Yearly chart. Verify new images before updating. |
 | 20 | Islamic Unity Center | Fort Worth | [islamicunitycenter.com](https://islamicunitycenter.com/prayer-times) | Pending | Pending | Friday only. |
 | 21 | Bayyinah Musallah | Euless | [prayersconnect.com](https://prayersconnect.com/mosques/84017037-bayyinah-mosque-euless-texas-united-states) | Hold | Pending | Verify identity, eligibility and access. |
 | 22 | Masjid of Al Islam (Hassan) | Fort Worth | [muslimans.com](https://muslimans.com/mosque/masjid-of-al-islam-fort-worth) | Hold | Pending | Verify identity, eligibility and access. |
@@ -52,10 +52,10 @@ The one-time in-app prompt is gated by `NEXT_PUBLIC_NEARBY_PROMPT=1` at build ti
 | 25 | Masjid Ar-Rahman (Islamic Association of Carrollton) | Carrollton | [www.masjidal-rahman.org](https://www.masjidal-rahman.org/) | Integrated | Yes | Friday - Salah |
 | 26 | Islamic Association of Lewisville and Flower Mound | Flower Mound | [ialfm.org](https://ialfm.org/prayer-times/) [Link 2](https://ialfm.org/contact/) | Integrated | Yes | Friday - Salah |
 | 27 | Madinah Masjid of Carrollton | Carrollton | [madinahmasjid.com](https://madinahmasjid.com/prayer-timings/) [Link 2](https://mohid.net/masajid/madinah/) | Integrated | Yes | Friday - Salah |
-| 28 | Islamic Center of Coppell | Coppell | [iccmasjid.org](https://iccmasjid.org/) [Link 2](https://us.mohid.co/tx/dallas/iccltx) | Integrated | Pending | Use the mosque's MasjidApps widget. Its old MOHID page has conflicting times and placeholder content. |
+| 28 | Islamic Center of Coppell | Coppell | [Website](https://iccmasjid.org/) [Map](https://prayersconnect.com/mosques/35814-islamic-center-of-coppell-coppell-texas-united-states) | Integrated | Yes | Use the mosque's MasjidApps widget. Its old MOHID page has conflicting times and placeholder content. |
 | 29 | Islamic Society of Denton | Denton | [www.dentonmasjid.com](https://www.dentonmasjid.com/) [Link 2](https://www.dentonmasjid.com/services/) | Pending | Pending | Denton widget returned Forbidden. |
 | 30 | Islamic Association of The Colony | The Colony | [iatcus.org](https://iatcus.org/prayer-time) [Link 2](https://iatcus.org/) | Integrated | Yes | Friday - Service |
-| 31 | Islamic Center of Aubrey | Aubrey | [www.aubreymasjid.org](https://www.aubreymasjid.org/prayer-services/jumuah-prayers/) [Link 2](https://www.aubreymasjid.org/contact/) | Pending | Pending | Friday page available. Daily times unconfirmed. |
+| 31 | Islamic Center of Aubrey | Aubrey | [Website](https://www.aubreymasjid.org/prayer-services/jumuah-prayers/) [Map](https://prayersconnect.com/mosques/84091334-islamic-center-of-aubrey-aubrey-texas-united-states) | Integrated | Yes | Salah |
 | 32 | Islamic Center of Prosper and Celina | Prosper | [icpcmasjid.org](https://icpcmasjid.org/) [Link 2](https://icpcmasjid.org/our-masajid-islamic-centers/) | Pending | Pending | Browser challenge. |
 | 33 | Islamic Center of Quad Cities (ICQC) | Frisco | [www.icqcmasjid.org](https://www.icqcmasjid.org/) [Link 2](https://www.icqcmasjid.org/contact/) | Pending | Pending | Blocked or timed out. |
 | 34 | Noori Masjid | Plano | [noorimasjid.net](https://noorimasjid.net/) | Pending | Pending | Request blocked. |
@@ -66,7 +66,7 @@ The one-time in-app prompt is gated by `NEXT_PUBLIC_NEARBY_PROMPT=1` at build ti
 | 39 | Masjid-e-Sajideen | Frisco | [www.masjidesajideen.org](https://www.masjidesajideen.org/) | Hold | Pending | Verify identity, eligibility and access. |
 | 40 | Sufaraa Center, Prosper | Prosper | [sufaraacenter.org](https://sufaraacenter.org/) | Hold | Pending | Verify identity, eligibility and access. |
 | 41 | Sufaraa Center, McKinney | McKinney | [sufaraacenter.org](https://sufaraacenter.org/) | Hold | Pending | Verify identity, eligibility and access. |
-| 42 | Makkah Masjid | Garland | [makkahmasjid.net](https://makkahmasjid.net/) [Link 2](https://us.mohid.co/tx/dallas/makkahmasjid) | Integrated | Pending | Check the two times printed together on the website before traveling. The first is identified as khutbah. |
+| 42 | Makkah Masjid | Garland | [Website](https://makkahmasjid.net/) [Map](https://prayersconnect.com/mosques/95149-makkah-masjid-garland-texas-united-states) | Integrated | Yes | Check the two times printed together on the website before traveling. The first is identified as khutbah. |
 | 43 | Nour Al-Quran Society | Garland | [nouralquran.org](https://nouralquran.org/contact-us/) [Link 2](https://themasjidapp.org/nour-al-quran-center) | Pending | Pending | TLS certificate error. |
 | 44 | Mesquite Musallah (Islamic Society of Mesquite) | Garland | [prayersconnect.com](https://prayersconnect.com/mosques/84012719-mesquite-musallah-islamic-society-of-mesquite-garland-texas-united-states) | Directory | Pending | Needs a primary source. |
 | 45 | Mesquite Islamic Center | Mesquite | [micmasjid.com](https://micmasjid.com/) | Pending | Pending | Current month unconfirmed. |
@@ -81,7 +81,7 @@ The one-time in-app prompt is gated by `NEXT_PUBLIC_NEARBY_PROMPT=1` at build ti
 | 54 | Al-Hameed Musallah | Garland | [al-hameed.org](https://al-hameed.org/contact/) [Link 2](https://masjidyaseen.org/contact/) | Hold | Pending | Verify identity, eligibility and access. |
 | 55 | Masjid Al-Islam | Dallas | [masjidalislam.org](https://masjidalislam.org/) [Link 2](https://masjidalislam.org/history) | Integrated | Yes | Beacon of Light, 2625 S Cesar Chavez Blvd, Dallas, TX |
 | 56 | Barkaat-Ul-Quran Islamic Center | Irving | [www.barkaatulquran.org](https://www.barkaatulquran.org/) [Link 2](https://www.barkaatulquran.org/about/) [Link 3](https://www.barkaatulquran.org/contact-us/) | Pending | Pending | Browser challenge. |
-| 57 | Las Colinas Islamic Center | Irving | [lascolinasmasjid.org](https://lascolinasmasjid.org/) | Pending | Pending | Empty widget and browser challenge. |
+| 57 | Las Colinas Islamic Center | Irving | [Website](https://lascolinasmasjid.org/) [Map](https://prayersconnect.com/en/mosques/84033672-las-colinas-islamic-center-irving-texas-united-states) | Integrated | Yes | Salah |
 | 58 | Dallas Diyanet Mosque | Richardson | [tarfdallas.com](https://tarfdallas.com/) | Integrated | Yes | Friday - Salah |
 | 59 | Al Ansar Society | Richardson | [alansarsociety.org](https://alansarsociety.org/new/) [Link 2](https://timing.athanplus.com/masjid/widgets/monthly?masjid_id=OLnz5WLM&theme=1) | Integrated | Yes | Friday - Service |
 | 60 | Imam Abu Hanifa Masjid / Masjid Ahsan | Richardson | [prayersconnect.com](https://prayersconnect.com/mosques/84029984-imam-abu-hanifa-masjid-richardson-texas-united-states) [Link 2](https://openbaab.com/masjid/abu-hanifa-mosque) | Directory | Pending | Needs a primary source. |
