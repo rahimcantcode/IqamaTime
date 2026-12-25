@@ -20,13 +20,14 @@ export function mergeTimes(rows: PrayerTimes[], id: string, today: string): Pray
 }
 
 // The next advertised service can be a second or third sitting at another masjid.
-export function upcomingFridayService(rows: {prayer_times: PrayerTimes | null}[], now: Date) {
+export function upcomingFridayService(rows: {prayer_times: PrayerTimes | null, friday_conflict?: boolean, friday_kind?: string}[], now: Date) {
   const today = dallasDate(now)
   if (nextFriday(today) !== today) return null
   const minute = dallasMinutes(now)
   let earliest = Infinity
   let result: string | null = null
-  for (const {prayer_times:t} of rows) {
+  for (const {prayer_times:t, friday_conflict, friday_kind} of rows) {
+    if (friday_conflict || friday_kind === 'Adhan') continue
     if (!t || t.date !== today) continue
     for (const raw of [t.jummah1, t.jummah2, t.jummah3]) {
       const parts = raw && parseTime(raw)

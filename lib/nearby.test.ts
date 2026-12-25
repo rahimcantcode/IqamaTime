@@ -52,3 +52,14 @@ test('Friday countdown follows the earliest remaining service across the selecte
   assert.equal(upcomingFridayService(rows,new Date('2026-12-25T20:00:00Z')),'2:30 PM')
   assert.equal(upcomingFridayService(rows,new Date('2026-12-25T21:00:00Z')),null)
 })
+
+test('conflicting announcements and adhan are excluded from the next service countdown',()=>{
+  const times={...row,jummah1:'1:30 PM'}
+  const now=new Date('2026-12-25T18:30:00Z')
+  assert.equal(upcomingFridayService([{prayer_times:times,friday_kind:'Adhan'},{prayer_times:times,friday_conflict:true}],now),null)
+  assert.equal(upcomingFridayService([{prayer_times:times,friday_kind:'Salah'}],now),'1:30 PM')
+})
+test('Friday-only sources stay outside daily nearby selection even if a fixture supplies daily times',()=>{
+  const m={...item('f'),friday_only:true}
+  assert.throws(()=>nearestMasjids([m],{latitude:32,longitude:-97},today,{f:[32,-97]}),/current/)
+})

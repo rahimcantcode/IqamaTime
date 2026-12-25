@@ -41,7 +41,8 @@ try {
     assert.deepEqual(names, expected(point))
     return names
   }
-  if (!await page.getByLabel('ZIP code').isVisible()) await open.click({timeout:10000})
+  await page.getByLabel('ZIP code').waitFor({ timeout:12000 })
+  console.log('LIVE_NEARBY_OFFER_VISIBLE')
   await page.getByLabel('ZIP code').fill('75080')
   const lookup = page.waitForResponse('https://api.zippopotam.us/us/75080', {timeout:15000})
   await page.getByText('Use ZIP', {exact:true}).click()
@@ -59,6 +60,22 @@ try {
   const second = await check(device)
   assert.notDeepEqual(first,second)
   console.log('LIVE_FORT_WORTH_SIMULATED_GPS', second.join(' | '))
+
+  const returning = await browser.newPage({ timezoneId:'America/Chicago', viewport:{width:390,height:844} })
+  const saved = rows.filter(row => row.active).slice(0,3)
+  await returning.addInitScript(ids => {
+    localStorage.setItem('iqamatime:first-visit-guide-complete','true')
+    const key = 'iqamatime:settings:guest'
+    if(!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({selectedMasjidIds:ids}))
+  }, saved.map(r => r.id))
+  await returning.goto(url)
+  await returning.getByRole('button',{name:'Keep my current masjids'}).click({timeout:12000})
+  await returning.reload()
+  await returning.getByRole('button',{name:'Nearby masjids'}).waitFor()
+  await returning.locator('summary').filter({hasText:/Jumu/}).click()
+  assert.deepEqual(await returning.locator('details[open] li a').allTextContents(),saved.map(r => r.name))
+  assert.equal(await returning.getByLabel('ZIP code').isVisible(),false)
+  console.log('LIVE_EXISTING_LIST_PRESERVED')
 } finally {
   await browser.close()
 }

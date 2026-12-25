@@ -127,6 +127,7 @@ export default function FirstVisitGuide() {
     if (isLast) {
       localStorage.setItem(ONBOARDING_KEY, 'true')
       setOpen(false)
+      window.dispatchEvent(new Event('iqamatime:guide-complete'))
       return
     }
     setStepIndex(i => Math.min(i + 1, steps.length - 1))

@@ -139,3 +139,55 @@ test('Sajideen public widget separates both Friday services',()=>{
   const t=parseDFW(39,text,date,1049)
   assert.deepEqual([t.dhuhr,t.jummah1,t.jummah2],['2:00 PM','12:45 PM','1:45 PM'])
 })
+
+test('ISAT uses the dated iqama cards and only the prayer after the khutbah',()=>{
+  const cards="Friday, December 25, 2026 Fajar 6:15 AM Adhan 6:40 AM Iqama Dhuhr 12:29 PM Adhan 01:00 PM Iqama Asr 3:10 PM Adhan 03:45 PM Iqama Maghrib 5:29 PM Adhan 5:39 PM Iqama Isha'a 6:42 PM Adhan 07:30 PM Iqama Jummah Prayer Khutbah: 1:40 PM | Prayer: 2:00 PM"
+  const t=parseDFW(13,cards,date,1049)
+  assert.deepEqual([t.fajr,t.asr,t.jummah1,t.jummah2],['6:40 AM','3:45 PM','2:00 PM',null])
+  assert.throws(()=>parseDFW(13,cards,'2026-12-26'))
+  assert.throws(()=>parseDFW(13,cards.replace('03:45','05:50'),date))
+})
+test('Sufaraa keeps each campus distinct and never borrows Friday from McKinney',()=>{
+  const grid='Salat ul Jumma at Mckinney 2:00 PM Prayer Timings 25 Dec. (16 Rajab) Prayer Adhaan Iqamah Fajr 06:14 AM 06:45 AM Sunrise 07:28 AM Dhuhr 12:27 PM 02:00 PM Asr 03:08 PM 04:00 PM Maghrib 05:26 PM 05:31 PM Isha 06:39 PM 07:00 PM'
+  const prosper=parseDFW(40,grid,date)
+  const mckinney=parseDFW(41,grid.replace('02:00 PM','01:45 PM'),date)
+  assert.deepEqual([prosper.dhuhr,prosper.jummah1,mckinney.dhuhr,mckinney.jummah1],['2:00 PM',null,'1:45 PM','2:00 PM'])
+  assert.throws(()=>parseDFW(41,grid,'2026-12-26'))
+  assert.throws(()=>parseDFW(41,grid.replace('Adhaan Iqamah','Iqamah Adhaan'),date))
+})
+test('Garland cards exclude the countdown and require a matching schedule date',()=>{
+  const grid='Friday, Dec 25, 2026 NEXT PRAYER Fajr 6:14 AM Fajr الفجر 6:15AM Dhuhr الظهر 1:45PM Asr العصر 4:00PM Maghrib المغرب 5:30PM Isha العشاء 7:45PM Jumu’ah الجمعة 2:15PM Share Prayer Times'
+  const t=parseDFW(44,grid,date,1047)
+  assert.deepEqual([t.fajr,t.dhuhr,t.jummah1],['6:15 AM','1:45 PM','2:15 PM'])
+  assert.throws(()=>parseDFW(44,grid,'2026-12-26'))
+})
+test('Wylie selects Friday salah in MOHID. Rahmania requires the local sunset and labels adhan',()=>{
+  const wylie=parseDFW(50,mohid.replace('01:25 PM','02:00 PM'),date)
+  assert.equal(wylie.jummah1,'2:00 PM')
+  const grid='Current Iqamah Times Fajr 6:05 AM Dhuhr 2:00 PM Asr 4:00 PM Maghrib Sunset Isha 8:00 PM FRIDAY PRAYER Jumu’ah Adhan 1:30 PM'
+  assert.throws(()=>parseDFW(73,grid,date))
+  const result=parseDFW(73,grid,date,1047)
+  assert.deepEqual([result.maghrib,result.jummah1,catalog.find(s=>s.id===73)?.friday],['5:27 PM','1:30 PM','Adhan'])
+})
+test('Friday-only locations never invent daily times or reuse prior Friday events',()=>{
+  for(const [id,body,time] of [[4,'Friday Iqama 1 1:35 PM Friday Iqama 2 2:20 PM','1:35 PM'],[20,'Prayer Time Jummah 1:45 pm','1:45 PM'],[29,'Denton 2026-12-25 khutbah 1:45 pm','1:45 PM'],[61,"Jumu'ah: 1:30 PM Fajr 6:14 AM",'1:30 PM']] as const) {
+    const t=parseDFW(id,body,date)
+    assert.deepEqual([t.jummah1,t.fajr,t.dhuhr,t.isha],[time,null,null,null])
+    assert.throws(()=>parseDFW(id,'',date))
+  }
+  assert.throws(()=>parseDFW(29,'Denton 2026-12-25 khutbah 1:45 pm','2026-12-26'))
+})
+test('Mesquite uses the season of the requested Friday and excludes the other season',()=>{
+  const text='Prayer Times: 12:45 PM Arabic: Winter 3:00 PM Arabic: Summer 1:45 PM English: All year'
+  const dec=parseDFW(46,text,date)
+  const jul=parseDFW(46,text,'2027-07-15')
+  const spring=parseDFW(46,text,'2027-03-15')
+  assert.deepEqual([dec.jummah1,dec.jummah2,jul.jummah1,jul.jummah2,spring.jummah1,spring.jummah2],['12:45 PM','1:45 PM','1:45 PM','3:00 PM','1:45 PM',null])
+})
+test('Annoor uses the second column group and checks the full civil date',()=>{
+  const text="Annoor Center Current Time 9 : 43 AM Current Date 25 DEC FRI 2026 Name Of Salat Fajar Dhuhr Asr Maghrib Isha'a Jumah Azan Time 6:15 AM 12:28 PM 3:10 PM 5:28 PM 6:41 PM Iqamah Time 6:35 AM 1:00 PM 4:10 PM 5:33 PM 7:30 PM 1:00 PM"
+  const t=parseDFW(71,text,date)
+  assert.deepEqual([t.fajr,t.dhuhr,t.asr,t.maghrib,t.isha,t.jummah1],['6:35 AM','1:00 PM','4:10 PM','5:33 PM','7:30 PM','1:00 PM'])
+  assert.throws(()=>parseDFW(71,text,'2026-12-26'))
+  assert.throws(()=>parseDFW(71,text.replace('Azan Time','Iqamah Time'),date))
+})

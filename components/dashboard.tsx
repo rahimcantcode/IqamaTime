@@ -12,6 +12,7 @@ import AppHeader from './app-header'
 import PrayerFocusRail from './prayer-focus-rail'
 import SettingsSheet from './settings-sheet'
 import Nearby from './nearby'
+import { hasCurrentLocation } from '@/lib/nearby'
 import FridayTimes from './friday-times'
 import BottomNav from './bottom-nav'
 import FirstVisitGuide from './first-visit-guide'
@@ -28,7 +29,9 @@ function isPast(timeStr: string | null, now: Date): boolean {
   return parts[0] * 60 + parts[1] < dallasMinutes(now)
 }
 
-export default function Dashboard({ data, adhanTimes }: Props) {
+export default function Dashboard({ data: all, adhanTimes }: Props) {
+  const data = useMemo(() => all.filter(row => !row.friday_only), [all])
+  const extraFriday = useMemo(() => all.filter(row => row.friday_only), [all])
   const router = useRouter()
   const [clock, setClock] = useState(() => new Date())
   useEffect(() => {
@@ -123,8 +126,8 @@ export default function Dashboard({ data, adhanTimes }: Props) {
         />
 
         {loaded && data.length > 0 && <>
-          <Nearby data={data} onSelect={chooseMasjids} automatic={process.env.NEXT_PUBLIC_NEARBY_PROMPT === '1'} />
-          <FridayTimes rows={visibleData} today={dallasDate(clock)} />
+          <Nearby data={data} onSelect={chooseMasjids} automatic={process.env.NEXT_PUBLIC_NEARBY_PROMPT !== '0' && data.filter(row => hasCurrentLocation(row, dallasDate(clock))).length >= 10} />
+          <FridayTimes rows={visibleData} extra={extraFriday} today={dallasDate(clock)} />
         </>}
 
         <PrayerFocusRail

@@ -1,12 +1,11 @@
-import catalog from '@/data/dfw.json'
-import { mergeTimes } from '@/lib/friday'
+import { withSchedule } from '@/lib/masjid-schedules'
 import { dallasDate, previousDate } from '@/lib/dallas-date'
 import { NextResponse } from 'next/server'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET() {
+export async function GET(request: Request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   if (!url || !key || url === 'your-supabase-url') {
@@ -34,14 +33,10 @@ export async function GET() {
 
     if (ptErr) return NextResponse.json({ error: ptErr.message }, { status: 500 })
 
-    const merged = (masjids ?? []).map(masjid => ({
-      ...masjid,
-      friday_kind: catalog.find(m=>m.name===masjid.name)?.friday,
-      friday_venue: catalog.find(m=>m.name===masjid.name)?.fridayVenue,
-      prayer_times: mergeTimes(prayerTimes ?? [], masjid.id, today),
-    }))
+    const merged = (masjids ?? []).map(masjid => withSchedule(masjid, prayerTimes ?? [], today))
 
-    return NextResponse.json(merged, {
+    const fridayOnly = new URL(request.url).searchParams.get('schedule') === 'friday-only'
+    return NextResponse.json(merged.filter(row => row.friday_only === fridayOnly), {
       headers: { 'Cache-Control': 'no-store' },
     })
   } catch (err) {

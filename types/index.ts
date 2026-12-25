@@ -5,6 +5,9 @@ export interface Masjid {
   website_url: string
   friday_kind?: string
   friday_venue?: string
+  friday_note?: string
+  friday_conflict?: boolean
+  friday_only?: boolean
   active: boolean
   created_at: string
 }

@@ -14,15 +14,19 @@ export function distanceMiles(a: Point, b: Point): number {
   return 3958.8 * 2 * Math.asin(Math.sqrt(Math.min(1, x)))
 }
 
+export function hasCurrentLocation(row: MasjidWithPrayers, today: string, locations = places) {
+  const t = row.prayer_times
+  const friday = new Date(today + 'T12:00:00Z').getUTCDay() === 5
+  return Boolean(row.active && !row.friday_only && locations[row.name] && t && t.date === today &&
+    t.fajr && (t.dhuhr || (friday && t.jummah1)) && t.asr && t.maghrib && t.isha)
+}
+
 export function nearestMasjids(rows: MasjidWithPrayers[], point: Point, today = dallasDate(), locations = places) {
   if (!Number.isFinite(point.latitude) || !Number.isFinite(point.longitude) ||
     Math.abs(point.latitude) > 90 || Math.abs(point.longitude) > 180) throw Error('Invalid location.')
-  const friday = new Date(today + 'T12:00:00Z').getUTCDay() === 5
   const candidates = rows.flatMap(row => {
+    if (!hasCurrentLocation(row, today, locations)) return []
     const coords = locations[row.name]
-    const times = row.prayer_times
-    if (!coords || !row.active || !times || times.date !== today ||
-      !times.fajr || (!times.dhuhr && !(friday && times.jummah1)) || !times.asr || !times.maghrib || !times.isha) return []
     const [latitude, longitude] = coords
     return [{ id: row.id, miles: distanceMiles(point, {latitude, longitude}) }]
   }).sort((a,b) => a.miles - b.miles || a.id.localeCompare(b.id))

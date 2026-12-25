@@ -167,6 +167,7 @@ export default function MasjidList({ iqamaTimes, isJummah = false, accentColor }
                   </>
                 )
               })()}
+              {isJummah && entry.masjid.friday_note && <p className="text-xs text-amber-800">{entry.masjid.friday_note}</p>}
               {isJummah && entry.masjid.friday_venue && <p className="text-xs">{entry.masjid.friday_venue}</p>}
               {entry.iqama && <a href={entry.masjid.website_url} target="_blank" rel="noopener noreferrer"
                 className="mt-1 text-xs underline underline-offset-4" style={{ color: 'var(--text-secondary)' }}>

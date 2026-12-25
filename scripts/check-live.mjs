@@ -24,6 +24,19 @@ try {
   if(!response.ok()) throw Error('Prayer API HTTP '+response.status())
   const rows=await response.json()
   if (!Array.isArray(rows)||!rows.length) throw Error('No active masjids')
+  const extra=await (await page.request.get(new URL('/api/prayers?schedule=friday-only',site).href)).json()
+  const supplemental=extra.filter(row=>row.friday_only)
+  const extraCurrent=supplemental.filter(r=>r.prayer_times?.jummah1 && r.prayer_times.date===today)
+  console.log('FRIDAY_ONLY',extraCurrent.length,'of',supplemental.length)
+  if(extraCurrent.length!==supplemental.length) throw Error('Missing Friday-only times')
+  if(supplemental.length){
+    await page.locator('summary').filter({hasText:/More Friday prayers/}).click({timeout:9000})
+    for(const row of supplemental) {
+      const box=page.locator('details details').getByRole('link',{name:row.name,exact:true}).locator('../..')
+      const printed=await box.innerText({timeout:4000})
+      for(const t of [row.prayer_times.jummah1,row.prayer_times.jummah2,row.prayer_times.jummah3]) if(t&&!printed.includes(t)) throw Error('Unrendered Friday time at '+row.name)
+    }
+  }
   const bad=[]
   for (const {name,prayer_times:t} of rows) {
     const keys=['fajr','dhuhr','asr','maghrib','isha']

@@ -1,3 +1,4 @@
+import { nextFriday } from '../lib/friday'
 import { normalizeTime, compareTimesAsc } from './normalizeTime'
 import { parseTime } from '../lib/prayer-utils'
 import type { TimesOnly } from './database'
@@ -5,6 +6,7 @@ import catalog from '../data/dfw.json'
 import { validatePrayerTimes } from './validation'
 
 const daily = ['fajr','dhuhr','asr','maghrib','isha'] as const
+const mohidIds = new Set([2,3,5,6,7,50])
 const clock = String.raw`(\d{1,2}:\d{2}\s*[ap]m)`
 const time = new RegExp(clock, 'gi')
 const compact = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -25,18 +27,23 @@ function friday(id: number, text: string): string[] {
     11: 'jumuah(?: [123])? @',
     14: '(?:arabic|english) @',
     12: 'jummah prayer [123] khutbah: *@ *[|] *prayer: *@',
+    13: 'jummah prayer khutbah: *@ *[|] *prayer: *@',
     17: 'jummah [(]friday[)] @ @',
     18: 'jumuah(?: [123])? @',
+    20: 'prayer time jummah @',
+    61: 'jumuah: *@',
     25: 'khutbah @\\.? prayer @',
     26: '(?:first|second|third) jumuah @ adhan · iqamah @',
     27: 'jumuah [123] (?:khutbah ){1,2}@ iqamah @',
     28: 'jummah(?: [123])? @ @',
+    29: 'denton khutbah @',
     30: 'jumuah @',
     31: 'khutbah: *@ salah: *@',
     57: 'jummah(?: [123])? @ @',
     42: 'jumuah khutba @',
     35: '(?:first|second|third) khutbah @',
     38: '(?:1st|2nd|3rd) jumuah lecture: *@ salah: *@',
+    46: 'listed service @',
     47: '(?:1st|2nd|3rd) jumuah @',
     49: 'jumuah @ iqamah @',
     53: 'jummah: *khutbah at @',
@@ -44,6 +51,10 @@ function friday(id: number, text: string): string[] {
     58: 'khutbah: *@ prayer: *@',
     59: 'jumuah(?: [123])? @',
     39: 'jumuah [123] @',
+    40: 'salat ul jumma at prosper @',
+    41: 'salat ul jumma at mckinney @',
+    44: 'jumuah @',
+    73: 'friday prayer jumuah adhan @',
     69: 'jumuah: *@',
     81: 'jumah (?:next )?[^0-9]{0,8}@',
     74: 'friday-home .*?jumuah @',
@@ -68,6 +79,49 @@ function checkDate(text: string, date: string) {
 
 export function parseDFW(id: number, raw: string, date: string, sunset?: number): TimesOnly {
   let text = compact(raw)
+  if(id===71) {
+    const d = new Date(date+'T12:00:00Z')
+    const labels = ['day','month','weekday','year'].map(k =>
+      new Intl.DateTimeFormat('en-US',{timeZone:'UTC',[k]:k==='year'||k==='day'?'numeric':'short'}).format(d))
+    const header = text.match(/Annoor Center .*?current date 0?(\d\d?) ([a-z]{3}) ([a-z]{3}) (20\d\d)/i)
+    if(!header || header.slice(1).join(' ').toLowerCase()!==labels.join(' ').toLowerCase()) throw Error('Annoor calendar missing or stale')
+    const times = text.match(rx('name of salat fajr dhuhr asr maghrib isha jumah azan time @ @ @ @ @ iqamah time @ @ @ @ @ @'))
+    if(!times) throw Error('Annoor daily columns changed')
+    text=daily.map((key,i)=>key+' '+times[6+i]).join(' ')+' Friday Iqama '+times[11]
+  }
+  if(id===46) {
+    text=text.replace(/[\u200B\s]+/g,' ')
+    const list=text.match(rx('Prayer Times: *@ Arabic: *Winter @ Arabic: *Summer @ English: *All year'))
+    if(!list) throw Error('Seasonal Mesquite schedule missing')
+    // The site gives no switch date. Only publish the seasonal sitting in unambiguous months.
+    const md=nextFriday(date).slice(5)
+    const arabic=md>='12-22'||md<'03-01' ? list[1] : md>='06-22'&&md<'09-01' ? list[2] : null
+    text='Listed service '+list[3]+(arabic?' Listed service '+arabic:'')
+  }
+  if(id===29) text=text.replaceAll('Denton '+nextFriday(date)+' khutbah','Denton khutbah')
+  if(id===13 || id===44) {
+    const label=text.match(/\b[a-z]+ \d{1,2}, 20\d\d\b/i)?.[0]
+    if(!label) throw Error('Prayer date missing')
+    checkDate(label,date)
+    if(id===44) {
+      // Skip the moving Next Prayer card, which may show a different clock.
+      const grid=text.match(/Fajr [\u0600-\u06ff]+ .*?(?= Share Prayer Times|$)/i)
+      if(!grid) throw Error('Garland prayer cards missing')
+      text=grid[0].replace(/ [\u0600-\u06ff]+ /g,' ')
+    }
+  }
+  if(id===40 || id===41) {
+    const d=new Date(date+'T12:00:00Z')
+    const day=text.match(/Prayer Timings (\d\d?) ([a-z]{3})[a-z]*\.? /i)
+    if(!day || Number(day[1])!==d.getUTCDate() ||
+       day[2].toLowerCase()!==d.toLocaleString('en-US',{timeZone:'UTC',month:'short'}).toLowerCase() ||
+       !/prayer adhaan iqamah/i.test(text)) throw Error('Incorrect Sufaraa date or columns')
+  }
+  if(id===73) {
+    text=text.split(/current iqamah times /i)[1]?.split(/plan your visit/i)[0] ?? ''
+    if(!sunset || !/maghrib sunset isha/i.test(text)) throw Error('Rahmania sunset rule unavailable')
+    text=text.replace(/maghrib sunset isha/i,'Maghrib '+plus(sunset)+' Isha')
+  }
   if(id===69) {
     const schedule=text.split(/salaah timings/i)[1] ?? ''
     const m=schedule.match(/Fajr: *(\d\d?:\d\d) Dhuhr: *(\d\d?:\d\d) Asr: *(\d\d?:\d\d) Maghrib: *Sunset *\+ *10 Isha: *(\d\d?:\d\d) Jumuah: *(\d\d?:\d\d) Updated: *([a-z]{3})-(\d\d?)-(20\d\d)/i)
@@ -94,6 +148,11 @@ export function parseDFW(id: number, raw: string, date: string, sunset?: number)
   const values: TimesOnly = {fajr:null,dhuhr:null,asr:null,maghrib:null,isha:null,jummah1:null,jummah2:null,jummah3:null}
   const services = friday(id,text)
   ;[values.jummah1, values.jummah2, values.jummah3] = [services[0]??null,services[1]??null,services[2]??null]
+  const source = catalog.find(s=>s.id===id)
+  if(source?.adapter==='friday-only') {
+    validatePrayerTimes({masjidName:source.name,date,...values})
+    return values
+  }
   if (id===74 || id===0) {
     // Keller's dated table is begins then iqamah. Unity prints the iqamah above adhan.
     const d = new Date(date+'T12:00:00Z')
@@ -118,24 +177,24 @@ export function parseDFW(id: number, raw: string, date: string, sunset?: number)
         .replace(/ ATHAN /ig,' ').replace(/ IQAMA \+(\d{1,2})(?= |$)/ig,' +$1 min').replace(/ IQAMA /ig,' ')
     }
     if(id===38) block = text.split(/adhan until iqamah /i)[1] ?? ''
-    if([2,3,5,6,7].includes(id)) {
+    if(mohidIds.has(id)) {
       block = text.split(/jummah\/other prayer iqamah? (?:a(?:than|dhan|zaan) )?/i)[1] ?? ''
     }
     for (const key of daily) {
       let found: string | undefined
-      if([2,3,5,6,7].includes(id)) {
+      if(mohidIds.has(id)) {
         found = block.match(rx(key+' @'))?.[1]
       } else if ([1,10,27,39,77].includes(id)) {
         const match=block.match(rx(key+'(?: ?[,|]? ?(?:next prayer|next|now))? (?:starts|adhan) *(\\d{1,2}:\\d\\d(?: *[ap]m)?) *[|]? *iqamah *(\\d{1,2}:\\d\\d(?: *[ap]m)?)'))
         found=match?.[2]
         if(found && id===77 && !/[ap]m/i.test(found)) found+=key==='fajr'?' AM':' PM'
-      } else if (id===12) {
+      } else if (id===12 || id===13) {
         found = block.match(rx(key+' @ adhan @ iqama'))?.[2]
       } else if (id===26) {
         found = block.match(rx(key+' adhan @ @ iqamah'))?.[2]
       } else if(id===14) {
         found=block.match(rx(key+' athan @ iqama @'))?.[2]
-      } else if(id===69) {
+      } else if([44,69,71,73].includes(id)) {
         found=block.match(rx(key+' @'))?.[1]
       } else if (id===53) {
         found = block.match(rx(key+': *iqamah (?:is )?at @'))?.[1]
@@ -150,7 +209,7 @@ export function parseDFW(id: number, raw: string, date: string, sunset?: number)
         const section=block.split(new RegExp('\\b'+key+' ','i'))[1]?.split(/dhuhr|asr |maghrib|isha|1st jumuah/i)[0]
         const fields = section?.match(time)
         if(fields?.length === (key==='maghrib'?3:4)) found=fields.at(-1)
-      } else if([8,11,17,18,25,28,30,31,35,42,47,49,55,57,59,81].includes(id)) {
+      } else if([8,11,17,18,25,28,30,31,35,40,41,42,47,49,55,57,59,81].includes(id)) {
         if(id===30) {
           const delay = block.match(rx(key+' @ \\+(\\d{1,2}) min'))
           if(delay && +delay[2]<=30) values[key]=plus(mins(delay[1])+Number(delay[2]))
