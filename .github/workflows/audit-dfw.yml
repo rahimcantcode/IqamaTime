@@ -18,18 +18,10 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: npx playwright install chromium --with-deps
+      - run: npx playwright install chromium --only-shell
       - run: node scripts/check-live.mjs
         continue-on-error: true
-      - run: node scripts/audit-dfw.mjs
-      - run: node scripts/contact-sheets.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: timetable-review
-          path: audit/
-          retention-days: 3
-      - run: npm run scrape
+      - run: node --import tsx scrapers/scrape_all.ts
         env:
           SCRAPE_DRY_RUN: '1'
           TZ: America/Chicago

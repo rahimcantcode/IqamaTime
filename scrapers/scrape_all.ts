@@ -25,6 +25,7 @@ import { scrapeMAS    } from './mas'
 import { scrapeAllen  } from './allen'
 import { scrapeMIA    } from './mia'
 import { scrapeFrisco } from './frisco'
+import { runDFW } from './dfw'
 import { logger } from './logger'
 
 interface ScraperDef {
@@ -98,6 +99,7 @@ async function runAll() {
     results.push({ name: s.name, status: await runWithRetry(s) })
   }
 
+  results.push(...await runDFW())
   const duration = ((Date.now() - totalStart) / 1000).toFixed(1)
   const success  = results.filter(r => r.status === 'success').length
   const failed   = results.filter(r => r.status === 'failed').length
