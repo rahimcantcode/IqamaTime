@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { readEventPage } from './events'
 import * as cheerio from 'cheerio'
 import crypto from 'crypto'
 import { logger } from './logger'
@@ -8,7 +9,7 @@ import { ensureMasjid, getSupabase, logScrape, todayDate, TimesOnly, upsertPraye
 const MASJID_NAME = 'MAS Dallas'
 const SOURCE_NAME = 'MAS Dallas'
 const HOME_URL = 'https://masdfw.org'
-const PROGRAMS_URL = 'https://masdfw.org/programs.html?cat=adults'
+const PROGRAMS_URL = 'https://masdfw.org/programs.html'
 const LOCATION = 'MAS Dallas, 1515 Blake Dr, Richardson, TX 75081'
 const HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
@@ -111,7 +112,25 @@ export async function scrapeMAS(): Promise<void> {
   }
 }
 
+// Use the complete program listing. Category tabs are presentation filters.
+export async function loadMasPrograms(read = async (url: string) => {
+  const response = await fetch(url, { headers: { Accept: 'text/html' }, signal: AbortSignal.timeout(25000) })
+  if (!response.ok) throw Error('MAS program page HTTP ' + response.status)
+  if (new URL(response.url).origin !== HOME_URL) throw Error('Unexpected MAS program origin')
+  return response.text()
+}) {
+  const html = await readEventPage(PROGRAMS_URL, read)
+  const $ = cheerio.load(html)
+  if (!$('a.program-item').length && /captcha|just a moment|access denied|forbidden/i.test($('title').text())) {
+    throw Error('MAS program page unavailable, preserving previous events')
+  }
+  const cards = parseProgramEvents(html)
+  if (cards.length !== $('a.program-item').length) throw Error('Incomplete MAS program listing, preserving previous events')
+  return cards
+}
+
 export async function scrapeMASEvents(): Promise<void> {
-  const { data: html } = await axios.get(PROGRAMS_URL, { timeout: 20000, headers: HEADERS })
-  await upsertMasEvents(parseProgramEvents(html as string))
+  const events = await loadMasPrograms()
+  await upsertMasEvents(events)
+  console.log('MAS Dallas: refreshed ' + events.length + ' programs')
 }

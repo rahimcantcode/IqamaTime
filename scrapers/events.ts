@@ -2,6 +2,7 @@
 import { config } from 'dotenv'
 config({ path: '.env.local' })
 import axios from 'axios'
+import { transientSourceFailure } from './retry'
 import { replaceCommunityEventsForSource, type ScrapedCommunityEvent } from './database'
 import { cancelledEventUrls, dedupeParsedEvents, parseEventPage, type EventSource } from './event-parsing'
 
@@ -12,7 +13,22 @@ export const EVENT_SOURCES: EventSource[] = [
   { name: 'Qalam Institute', masjidName: 'Qalam Masjid', url: 'https://qalamcampus.org', paths: ['/'] },
 ]
 
+// Retry only the failed read, never a database write or a rejected timetable.
+export async function readEventPage(url: string, read: (url: string) => Promise<string>, pause = 2000) {
+  try {
+    return await read(url)
+  } catch (err) {
+    if (!transientSourceFailure(err)) throw err
+    await new Promise(resolve => setTimeout(resolve,pause))
+    return read(url)
+  }
+}
+
 export async function fetchEventPage(url: string): Promise<string> {
+  return readEventPage(url, requestHtml)
+}
+
+async function requestHtml(url: string): Promise<string> {
   const { data } = await axios.get(url, {
     timeout: 20000, headers: { 'User-Agent': 'IqamaTimeBot/1.0 (+https://github.com/rahimcantcode/IqamaTime)', Accept: 'text/html,application/xhtml+xml' },
   })
