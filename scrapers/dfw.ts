@@ -34,18 +34,8 @@ async function readSchedule(page: Page, s: Source, homepage = false) {
     if(!response.ok()) throw Error('Prayer page HTTP '+response.status())
     return wylieHomepage(await response.text())
   }
-  const embedded = s.adapter==='sufaraa'
-  const res = await page.goto(homepage || embedded ? s.url : s.widget ?? s.url, {waitUntil:'domcontentloaded', timeout:32000})
+  const res = await page.goto(homepage ? s.url : s.widget ?? s.url, {waitUntil:'domcontentloaded', timeout:32000})
   if(!res?.ok()) throw Error('Prayer page HTTP '+res?.status())
-  if(embedded) {
-    // Both addresses share a page. Require the city immediately above the chosen frame.
-    const frame = page.locator('iframe[src^="'+s.widget+'"]')
-    const heading = await frame.locator('xpath=preceding::*[self::h1 or self::h2 or self::h3 or self::h4 or self::h5 or self::h6][1]').innerText({timeout:5000})
-    if(heading.trim().toLowerCase()!==(s.city+' Prayer Timings').toLowerCase()) throw Error('Sufaraa campus mismatch')
-    const body = frame.contentFrame().locator('body')
-    await body.getByText(/isha/i).first().waitFor({state:'visible',timeout:16000})
-    return (await page.locator('body').innerText())+' '+(await body.innerText())
-  }
   if(s.adapter==='bic') {
     await page.waitForTimeout(4500)
     const labels=await page.locator('body').innerText()
@@ -91,10 +81,6 @@ async function readSchedule(page: Page, s: Source, homepage = false) {
       if(/fajr/i.test(text)) return text
     }
     throw Error('Official widget did not load')
-  }
-  if(s.adapter==='friday-only') {
-    await page.getByText(/jummah|jumu.ah/i).first().waitFor({state:'attached',timeout:12000})
-    return page.locator('body').innerText({timeout:3500})
   }
   await page.getByText(/fajr|fajar/i).first().waitFor({state:'attached',timeout:9500}).catch(()=>{})
   await page.waitForFunction(()=>/isha/i.test(document.body.innerText) && /\d:\d\d/.test(document.body.innerText),undefined,{timeout:6500}).catch(()=>{})
@@ -162,7 +148,7 @@ async function runOne(browser: Browser, s: Source) {
       }
     } else for (let attempt=0; ; attempt++) {
       try {
-        const html=attempt===0 ? text : s.adapter==='sufaraa' ? await readSchedule(page,s) : await page.locator('body').innerText({timeout:3000})
+        const html=attempt===0 ? text : await page.locator('body').innerText({timeout:3000})
         times=s.adapter==='poster' ? posterTimes(s.id,date,sunset) : parseDFW(s.id,html,date,sunset)
         break
       } catch(error) {
