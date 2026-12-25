@@ -1,3 +1,4 @@
+import { wylieCalendar, wylieHomepage } from './wylie-calendar'
 import { createHash } from 'node:crypto'
 import { posterTimes } from './poster-times'
 import type { Browser, Page } from 'playwright'
@@ -27,8 +28,20 @@ async function localSunset(s: Source, date: string) {
 }
 
 async function readSchedule(page: Page, s: Source) {
+  if(s.adapter==='wylie') {
+    const response=await page.request.get(s.url,{timeout:20000})
+    if(!response.ok()) throw Error('Prayer page HTTP '+response.status())
+    return wylieHomepage(await response.text())
+  }
   const res = await page.goto(s.widget ?? s.url, {waitUntil:'domcontentloaded', timeout:32000})
   if(!res?.ok()) throw Error('Prayer page HTTP '+res?.status())
+  if(s.adapter==='faithful') {
+    await page.waitForFunction(()=>{
+      const t=document.body.innerText
+      return /fajr/i.test(t) && /isha/i.test(t) && (t.match(/\d+:\d\d\s*[ap]m/ig)?.length ?? 0)>=9
+    },undefined,{timeout:18000})
+    return page.locator('body').innerText({timeout:3000})
+  }
   if (s.adapter==='poster') {
     await page.waitForTimeout(4300)
     for(const img of await page.locator('img').all()){
@@ -59,15 +72,7 @@ async function readSchedule(page: Page, s: Source) {
   }
   await page.getByText(/fajr|fajar/i).first().waitFor({state:'attached',timeout:9500}).catch(()=>{})
   await page.waitForFunction(()=>/isha/i.test(document.body.innerText) && /\d:\d\d/.test(document.body.innerText),undefined,{timeout:6500}).catch(()=>{})
-  if ([10,11,28,30,31,38,49,57,74].includes(s.id)) await page.waitForTimeout(2600)
-  if(s.id===49) return page.locator('body').evaluate(body=>{
-    const copy = body.cloneNode(true) as HTMLElement
-    copy.querySelectorAll('script,style,svg,noscript').forEach(el=>el.remove())
-    const walk = document.createTreeWalker(copy,NodeFilter.SHOW_TEXT)
-    const parts = []
-    while (walk.nextNode()) parts.push(walk.currentNode.textContent)
-    return parts.join(' ')
-  })
+  if ([10,11,28,31,38,57,74].includes(s.id)) await page.waitForTimeout(2600)
   const text = await page.locator('body').innerText({timeout:5000})
   if(s.id===31) {
     const fri = await page.goto(s.url,{waitUntil:'domcontentloaded',timeout:23000})
@@ -98,12 +103,37 @@ async function runOne(browser: Browser, s: Source) {
   const date=todayDate()
   const page=await browser.newPage({viewport:{width:1600,height:1000},timezoneId:'America/Chicago'})
   try {
+    let sourceUrl=s.url
     const [text,sunset]=await Promise.all([
-      readWithRetry(page,s),
+      readWithRetry(page,s).catch(error=>{
+        if(!['wylie','faithful'].includes(s.adapter) || /HTTP 4\d\d/.test(String(error))) throw error
+        console.warn('Trying alternate published layout',s.name)
+        return ''
+      }),
       localSunset(s,date).catch(()=>undefined),
     ])
     let times
-    for (let attempt=0; ; attempt++) {
+    if(s.adapter==='wylie') {
+      try {
+        times=parseDFW(s.id,text,date,sunset)
+      } catch {
+        sourceUrl=s.also![0]
+        const alternate=await page.request.get(sourceUrl,{timeout:20000})
+        if(!alternate.ok()) throw Error('Wylie calendar HTTP '+alternate.status())
+        times=parseDFW(s.id,wylieCalendar(await alternate.text(),date),date,sunset)
+      }
+    } else if(s.adapter==='faithful') {
+      try {
+        times=parseDFW(s.id,text,date,sunset)
+      } catch {
+        const alt=await page.goto(s.url,{waitUntil:'domcontentloaded',timeout:25000})
+        if(!alt?.ok()) throw Error('IATC prayer page unavailable')
+        await page.waitForTimeout(6500)
+        const frame=page.frames().find(f=>f.url().split('?')[0]===s.widget)
+        if(!frame) throw Error('IATC prayer widget unavailable')
+        times=parseDFW(s.id,await frame.locator('body').innerText({timeout:3500}),date,sunset)
+      }
+    } else for (let attempt=0; ; attempt++) {
       try {
         const html=attempt===0 ? text : await page.locator('body').innerText({timeout:3000})
         times=s.adapter==='poster' ? posterTimes(s.id,date,sunset) : parseDFW(s.id,html,date,sunset)
@@ -118,7 +148,7 @@ async function runOne(browser: Browser, s: Source) {
     if(date!==todayDate()) throw Error('Dallas date changed during refresh')
     if(!times.jummah1) console.warn('Friday service not published for',s.name)
     await ensureMasjid({name:s.name,city:s.city,websiteUrl:s.url})
-    await upsertPrayerTimes({...times,date,masjidName:s.name,sourceUrl:s.url})
+    await upsertPrayerTimes({...times,date,masjidName:s.name,sourceUrl})
     await logScrape(s.name,true,Date.now()-start)
   } catch(e) {
     const msg = e instanceof Error ? e.message.split('\n')[0] : 'Unknown error'

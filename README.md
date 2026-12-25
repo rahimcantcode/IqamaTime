@@ -2,12 +2,12 @@
 
 A Progressive Web App for Dallas-area Muslims showing prayer and iqama times across local masjids.
 
-Live app: https://iqama-time.vercel.app/
+Live app: https://iqamatime-v2.vercel.app/
 
 ## Features
 
 - Swipeable prayer cards for Fajr, Dhuhr, Asr, Maghrib, and Isha
-- Jumu'ah mode on Fridays
+- Friday services throughout the week and a Friday countdown
 - Live countdown to prayer times
 - Iqama times from Dallas-area masjids
 - Installable PWA for iPhone Home Screen
@@ -37,24 +37,18 @@ Add these environment variables in Vercel:
 npm run scrape
 ```
 
-## Masjids Included
+## Masjids and location
 
-- Islamic Center of Rowlett
-- EPIC Masjid
-- American Imams Academy
-- SMS Masjid of Sachse
-- Valley Ranch Islamic Center
-- Qalam Institute
-- Islamic Association of Collin County
-- Masjid Yaseen
-- IANT
-- Islamic Center of Irving
-- MAS Dallas
+[DFW prayer sources](DFW-SOURCES.md) lists the official websites, location coverage,
+Friday labels and pending integrations. Only current schedules with locations are
+eligible for the nearby list. ZIP search uses the ZIP center. Device location stays
+in the browser. The manual option works independently of the one-time prompt.
 
 ## Refresh and verification
 
-Prayer schedules refresh at 06:17 UTC daily, after midnight in Dallas in both
-standard and daylight time, through `.github/workflows/mosque-prayers.yml`.
+GitHub Actions runs `.github/workflows/mosque-prayers.yml` at 06:17 and
+10:17 UTC daily and 15:37 UTC on Fridays. Check actual start times in Actions
+because scheduled jobs may start late. The final step checks the public v2 site.
 Community events refresh Mondays at 12:00 UTC through
 `.github/workflows/mosque-events.yml`. Both use Ubuntu 24.04, which supports the
 locked Playwright version. Duplicate Vercel cron jobs are removed to avoid
@@ -82,4 +76,4 @@ Current source repairs (October 2026): Rowlett uses its published CMZ widget,
 MAS Dallas uses the matching year/day in its official annual JavaScript schedule,
 and McKinney uses AthanPlus embedded on mckinneymasjid.org. MAS fails explicitly
 when the annual schedule year expires rather than silently reusing last year's
-values. Friday values are khutbah start times, as published by the mosques.
+values. Friday times can refer to salah, khutbah, a first adhan or a service. Check the source label for each masjid.

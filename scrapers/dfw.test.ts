@@ -1,3 +1,4 @@
+import { wylieCalendar, wylieHomepage } from './wylie-calendar'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseDFW } from './dfw-parser'
@@ -81,4 +82,27 @@ test('image schedules respect effective dates, offsets, and only one service for
   assert.throws(()=>posterTimes(15,'2027-01-11',1040))
   assert.throws(()=>posterTimes(19,'2027-10-31',1040))
   assert.throws(()=>posterTimes(19,date,undefined))
+})
+
+test('Wylie monthly uses the exact weekday, year and paired iqamah columns',()=>{
+  const headings='Date|Day|Fajr Adhaan|Fajr Iqamah|Sunrise|Dhuhr Adhaan|Dhuhr Iqamah|Asr Adhaan|Asr Iqamah|Maghrib Adhaan|Maghrib Iqamah|Isha Adhaan|Isha Iqamah'
+  const fields='25 Dec|Fri|06:14 AM|06:30 AM|07:27 AM|12:26 PM|01:00 PM|03:08 PM|04:00 PM|05:26 PM|05:36 PM|06:39 PM|07:30 PM'
+  const table='<table><tr><th>'+headings.split('|').join('</th><th>')+'</th></tr><tr><td>'+fields.split('|').join('</td><td>')+'</td></tr></table>'
+  const html='<select><option selected>2026</option></select>'+table
+  const parsed=parseDFW(49,wylieCalendar(html+table,date),date,1046)
+  assert.deepEqual([parsed.fajr,parsed.asr,parsed.maghrib,parsed.jummah1],['6:30 AM','4:00 PM','5:36 PM',null])
+  assert.throws(()=>wylieCalendar(html.replace('2026','2025'),date))
+  assert.throws(()=>wylieCalendar(html.replace('Fri','Sat'),date))
+  assert.throws(()=>wylieCalendar(html+table.replace('04:00 PM','03:30 PM'),date))
+  assert.throws(()=>wylieCalendar(html.replace('Asr Iqamah','Asr Adhaan'),date))
+})
+
+test('The Colony selects the dated widget service and skips the live clock',()=>{
+  const t=parseDFW(30,"Islamic Association Of The Colony 5201 S Colony Blvd suite 535, The Colony, TX 75056, USA 36°F Clear sky December 25, 2026 ١٦ رجب ١٤٤٨ هـ 06:50:03 AM Jumu'ah in 6h 54min Fajr الفجر ATHAN 6:15 AM IQAMA 6:45 AM Dhuhr الظهر ATHAN 12:28 PM IQAMA 1:45 PM Asr العصر ATHAN 3:09 PM IQAMA 4:00 PM Maghrib المغرب ATHAN 5:27 PM IQAMA +5 Isha العشاء ATHAN 6:40 PM IQAMA 7:30 PM Sunrise 7:28 AM Jumu'ah 1:45 PM Powered by FaithfulTimes",date)
+  assert.deepEqual([t.fajr,t.maghrib,t.jummah1],['6:45 AM','5:32 PM','1:45 PM'])
+})
+
+test('Wylie reads Friday from static markup without loading videos',()=>{
+  const t=parseDFW(49,wylieHomepage("<div><span>Fajr</span><span>06:14</span><span>AM</span><span>06:30</span><span>AM</span><span>Dhuhr</span><span>12:26</span><span>PM</span><span>01:00</span><span>PM</span><span>Asr</span><span>03:08</span><span>PM</span><span>04:00</span><span>PM</span><span>Maghrib</span><span>05:26</span><span>PM</span><span>05:36</span><span>PM</span><span>Isha</span><span>06:39</span><span>PM</span><span>07:30</span><span>PM</span><span>Jumu'ah</span><span>01:15</span><span>PM</span><span>Iqamah</span><span>01:45</span><span>PM</span><span></span></div>"),date)
+  assert.deepEqual([t.fajr,t.maghrib,t.jummah1],['6:30 AM','5:36 PM','1:45 PM'])
 })
