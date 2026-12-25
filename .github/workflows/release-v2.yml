@@ -1,0 +1,138 @@
+name: Publish verified IqamaTime v2 release
+on:
+  push:
+    branches: [iqama-v2-production-20261225-rowlett]
+permissions: {}
+jobs:
+  deploy:
+    if: github.repository == 'rahimcantcode/IqamaTime' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      RELEASE: 987c1642594cff20777f47542452c126e317fbce
+      VERCEL_TELEMETRY_DISABLED: '1'
+      NO_COLOR: '1'
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check the exact tested source bundle
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir site src tools
+          curl -fsSL --retry 2 "https://codeload.github.com/rahimcantcode/IqamaTime/tar.gz/$RELEASE" | tar -xz --strip-components=1 -C src
+          cd src
+          cp -R app components hooks types lib data scripts public scrapers package.json package-lock.json tsconfig.json next.config.ts vercel.json postcss.config.mjs eslint.config.mjs ../site/
+          cd ../site
+          python3 - <<'PY'
+          import pathlib, hashlib
+          files=sorted(p for p in pathlib.Path('.').rglob('*') if p.is_file())
+          assert not any(p.is_symlink() for p in pathlib.Path('.').rglob('*'))
+          h=hashlib.sha256(b''.join(str(f).encode()+b'\0'+hashlib.sha256(f.read_bytes()).digest() for f in files)).hexdigest()
+          print(len(files),h)
+          assert h=='3da7ea3cee525b4247ef654a61c84f2eb077259b0ee02a106e99d13fc1cb294b'
+          PY
+          cd ../tools
+          npm install --ignore-scripts --no-audit --no-fund vercel@58.0.0
+          echo "$RUNNER_TEMP/tools/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Start a one-time Vercel CLI session if needed
+        id: start
+        env:
+          RELEASE_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          umask 077
+          if [ -n "$RELEASE_TOKEN" ]; then
+            echo "mode=ci" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "mode=once" >> "$GITHUB_OUTPUT"
+          mkdir -m 700 session
+          cd session
+          # Keep all login output private, including the short-lived browser prompt.
+          # Only the owner of the temporary local key can read the encrypted prompt.
+          cat > owner.pem <<'KEY'
+          -----BEGIN PUBLIC KEY-----
+          MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuNYDDnPseUSbQafab1sO
+          MIoMzy09VW2bNC1/5OPeThdumZuLVaJODfR7LC/j39v/XSvCGX2yVs7LDaoWVdaO
+          nCs2vbDP33MSL6CQGsqAlHHllhUQ30zdptPYY0oNbBNRpB4JWVEMgnYe12mrT+sS
+          HQh5H4CsU25aHdA46Ttxhbku+MRUK03zwad4hB/eyDf3QWd9odrvFVnMYuB3216g
+          dOLoyL5ZXWi43Un0gzWzvWj89ey1SH3pImto6jYOJMxH8OdjwYw+vFSG+7w5iOtT
+          IBnPmhFGExmMQJnSj0mTEp/O/x/c9adPFaa6hjhJI+6HqhN9jqfFRg46MRp6cxYm
+          owIDAQAB
+          -----END PUBLIC KEY-----
+          KEY
+          (vercel login && touch ready) </dev/null > login.txt 2>&1 &
+          python3 - <<'PY'
+          from pathlib import Path
+          import base64, subprocess, os, re, time
+          for _ in range(60):
+              s=Path('login.txt').read_text(errors='ignore')
+              m=re.search(r'https://vercel\.com/(?:oauth/)?device\?user_code=([0-9A-Za-z-]{6,16})',s)
+              if m:
+                  sealed=subprocess.check_output(['openssl','pkeyutl','-encrypt','-pubin','-inkey','owner.pem','-pkeyopt','rsa_padding_mode:oaep','-pkeyopt','rsa_oaep_md:sha256'],input=m.group(0).encode())
+                  with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+                      print("prompt="+base64.urlsafe_b64encode(sealed).decode(),file=f)
+                  break
+              time.sleep(1)
+          else:
+              raise SystemExit('No matching Vercel device prompt')
+          PY
+      - name: Await owner sign-in with Vercel CLI (encrypted prompt) ${{ steps.start.outputs.prompt }}
+        if: steps.start.outputs.mode == 'once'
+        run: |
+          cd "$RUNNER_TEMP/session"
+          for i in {1..560}; do
+            if test -f ready; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Verify existing project and deploy production
+        env:
+          RELEASE_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          umask 077
+          vc() {
+            if [ -n "$RELEASE_TOKEN" ]; then vercel "$@" --token "$RELEASE_TOKEN"; else vercel "$@"; fi
+          }
+          vc api /v9/projects/iqamatime-v2 --scope latrahimo | python3 -c '
+          import json, sys, pathlib
+          p=json.load(sys.stdin)
+          assert p["name"]=="iqamatime-v2" and p["id"].startswith("prj_")
+          assert p["accountId"]=="team_QM5EJNPq55f8bxdBaV8oYAcd"
+          root=pathlib.Path("site/.vercel")
+          root.mkdir()
+          (root/"project.json").write_text(json.dumps(dict(projectId=p["id"],orgId=p["accountId"],projectName=p["name"])))
+          print("Confirmed latrahimo/iqamatime-v2")'
+          cd site
+          vc deploy --scope latrahimo --prod --yes
+      - name: End temporary CLI session
+        if: always() && steps.start.outputs.mode == 'once'
+        run: |
+          cd "$RUNNER_TEMP"
+          vercel logout
+          rm -rf "$RUNNER_TEMP/session"
+  confirm:
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify public production after build
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 https://codeload.github.com/rahimcantcode/IqamaTime/tar.gz/987c1642594cff20777f47542452c126e317fbce | tar -xz --strip-components=1
+          npm ci --no-audit --no-fund
+          npx playwright install chromium --only-shell
+          node scripts/check-live.mjs | tee live.log
+          grep -q 'NEARBY 1 FRIDAY_PANEL 1' live.log
+          grep -q 'CURRENT 50 of 50 FRIDAY 50' live.log
+          node scripts/check-live-nearby.mjs
