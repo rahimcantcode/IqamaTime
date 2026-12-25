@@ -21,6 +21,13 @@ export function hasCurrentLocation(row: MasjidWithPrayers, today: string, locati
     t.fajr && (t.dhuhr || (friday && t.jummah1)) && t.asr && t.maghrib && t.isha)
 }
 
+// Wait for a complete daily refresh before offering to replace an existing list.
+// Manual Nearby still works with any available current schedules during an outage.
+export function readyForNearbyOffer(rows: MasjidWithPrayers[], today: string, locations = places) {
+  const current = new Set(rows.filter(row => hasCurrentLocation(row,today,locations)).map(row=>row.name))
+  return current.size >= 10 && Object.keys(locations).every(name=>current.has(name))
+}
+
 export function nearestMasjids(rows: MasjidWithPrayers[], point: Point, today = dallasDate(), locations = places) {
   if (!Number.isFinite(point.latitude) || !Number.isFinite(point.longitude) ||
     Math.abs(point.latitude) > 90 || Math.abs(point.longitude) > 180) throw Error('Invalid location.')

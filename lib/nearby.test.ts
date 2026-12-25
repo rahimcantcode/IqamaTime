@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { distanceMiles, nearestMasjids, locateZip } from './nearby'
+import { distanceMiles, nearestMasjids, locateZip, readyForNearbyOffer } from './nearby'
 import { mergeTimes, nextFriday, upcomingFridayService } from './friday'
 import type { PrayerTimes, MasjidWithPrayers } from '../types'
 
@@ -62,4 +62,11 @@ test('conflicting announcements and adhan are excluded from the next service cou
 test('Friday-only sources stay outside daily nearby selection even if a fixture supplies daily times',()=>{
   const m={...item('f'),friday_only:true}
   assert.throws(()=>nearestMasjids([m],{latitude:32,longitude:-97},today,{f:[32,-97]}),/current/)
+})
+test('the automatic nearby offer waits for every mapped daily source to be current',()=>{
+  const data=Array.from({length:11},(_,i)=>item(String(i)))
+  const points=Object.fromEntries(data.map(m=>[m.name,[32,-97]]))
+  assert.equal(readyForNearbyOffer(data,today,points),true)
+  assert.equal(readyForNearbyOffer(data.slice(1),today,points),false)
+  assert.equal(readyForNearbyOffer(data,'2026-12-26',points),false)
 })

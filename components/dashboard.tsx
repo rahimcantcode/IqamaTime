@@ -12,7 +12,7 @@ import AppHeader from './app-header'
 import PrayerFocusRail from './prayer-focus-rail'
 import SettingsSheet from './settings-sheet'
 import Nearby from './nearby'
-import { hasCurrentLocation } from '@/lib/nearby'
+import { readyForNearbyOffer } from '@/lib/nearby'
 import FridayTimes from './friday-times'
 import BottomNav from './bottom-nav'
 import FirstVisitGuide from './first-visit-guide'
@@ -126,7 +126,7 @@ export default function Dashboard({ data: all, adhanTimes }: Props) {
         />
 
         {loaded && data.length > 0 && <>
-          <Nearby data={data} onSelect={chooseMasjids} automatic={process.env.NEXT_PUBLIC_NEARBY_PROMPT !== '0' && data.filter(row => hasCurrentLocation(row, dallasDate(clock))).length >= 10} />
+          <Nearby data={data} onSelect={chooseMasjids} automatic={process.env.NEXT_PUBLIC_NEARBY_PROMPT !== '0' && readyForNearbyOffer(data, dallasDate(clock))} />
           <FridayTimes rows={visibleData} extra={extraFriday} today={dallasDate(clock)} />
         </>}
 
