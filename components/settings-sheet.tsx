@@ -3,18 +3,31 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, CheckCircle2, Circle } from 'lucide-react'
 import { Masjid } from '@/types'
-import { useSettings } from '@/hooks/useSettings'
+import { useState } from 'react'
 
 interface Props {
   open: boolean
   onClose: () => void
   masjids: Masjid[]
+  selected: string[]
+  choose: (ids: string[]) => Promise<void>
 }
 
-export default function SettingsSheet({ open, onClose, masjids }: Props) {
-  const { settings, toggleMasjid } = useSettings()
+export default function SettingsSheet({ open, onClose, masjids, selected, choose }: Props) {
+  const [error, setError] = useState('')
+  const [pending, setPending] = useState(false)
+  async function save(ids: string[]) {
+    if (pending) return
+    setError('')
+    setPending(true)
+    try { await choose(ids) } catch { setError('Could not save. Please try again.') }
+    finally { setPending(false) }
+  }
+  function toggleMasjid(id: string) {
+    return save(selected.includes(id) ? selected.filter(x => x !== id) : [...selected, id])
+  }
 
-  const allSelected = settings.selectedMasjidIds.length === 0
+  const allSelected = selected.length === 0
 
   return (
     <AnimatePresence>
@@ -65,7 +78,7 @@ export default function SettingsSheet({ open, onClose, masjids }: Props) {
             {/* Scrollable content */}
             <div className="flex-1 overflow-y-auto px-6 pb-safe scroll-momentum">
 
-              {/* Masjid selection */}
+              <p role="alert" className="text-sm text-red-800">{error}</p>
               <section className="mb-8">
                 <div className="mb-3 flex items-center justify-between">
                   <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
@@ -73,7 +86,7 @@ export default function SettingsSheet({ open, onClose, masjids }: Props) {
                   </p>
                   {!allSelected && (
                     <button
-                      onClick={() => settings.selectedMasjidIds.forEach(id => toggleMasjid(id))}
+                      onClick={() => save([])}
                       className="text-xs font-medium"
                       style={{ color: '#4F6F52' }}
                     >
@@ -85,13 +98,13 @@ export default function SettingsSheet({ open, onClose, masjids }: Props) {
                 <p className="mb-3 text-xs" style={{ color: 'var(--text-muted)' }}>
                   {allSelected
                     ? 'Showing all masjids. Tap to filter.'
-                    : `${settings.selectedMasjidIds.length} selected`
+                    : `${selected.length} selected`
                   }
                 </p>
 
                 <div className="flex flex-col gap-2">
                   {masjids.map(masjid => {
-                    const selected = allSelected || settings.selectedMasjidIds.includes(masjid.id)
+                    const checked = allSelected || selected.includes(masjid.id)
                     return (
                       <button
                         key={masjid.id}
@@ -105,7 +118,7 @@ export default function SettingsSheet({ open, onClose, masjids }: Props) {
                           </p>
                           <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>{masjid.city}</p>
                         </div>
-                        {selected
+                        {checked
                           ? <CheckCircle2 className="w-5 h-5 shrink-0" style={{ color: '#4F6F52' }} />
                           : <Circle className="w-5 h-5 shrink-0" style={{ color: 'var(--text-muted)' }} />
                         }

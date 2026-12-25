@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { AppSettings } from '@/types'
 import {
   getPrivateSession,
@@ -9,7 +9,9 @@ import {
   subscribeToPrivateAuth,
 } from '@/lib/private-auth'
 
-const STORAGE_KEY = 'iqamatime:settings'
+function storageKey() {
+  return 'iqamatime:settings:' + (getPrivateSession()?.userId ?? 'guest')
+}
 
 const DEFAULT_SETTINGS: AppSettings = {
   selectedMasjidIds: [], // empty = show all
@@ -20,7 +22,7 @@ export function useSettings() {
   const readLocalSettings = useCallback((): AppSettings => {
     if (typeof window === 'undefined') return DEFAULT_SETTINGS
     try {
-      const raw = localStorage.getItem(STORAGE_KEY)
+      const raw = localStorage.getItem(storageKey())
       if (raw) {
         return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) }
       }
@@ -32,9 +34,10 @@ export function useSettings() {
   const [loaded, setLoaded] = useState(false)
   const [requiresLogin, setRequiresLogin] = useState(false)
 
+  const revision = useRef(0)
   const persistSettings = useCallback(async (next: AppSettings) => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+      localStorage.setItem(storageKey(), JSON.stringify(next))
     } catch {}
 
     const session = getPrivateSession()
@@ -46,6 +49,7 @@ export function useSettings() {
   }, [])
 
   const syncPrivateSettings = useCallback(async () => {
+    const ticket = ++revision.current
     const session = getPrivateSession()
     if (!session) {
       setSettings(readLocalSettings())
@@ -55,11 +59,12 @@ export function useSettings() {
 
     try {
       const selectedMasjidIds = await getPrivateUserSettings(session)
+      if (ticket !== revision.current) return
       const next = { ...DEFAULT_SETTINGS, selectedMasjidIds }
       setSettings(next)
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+      if (localStorage.getItem(storageKey()) !== JSON.stringify(next)) localStorage.setItem(storageKey(), JSON.stringify(next))
     } catch {
-      setSettings(readLocalSettings())
+      if (ticket === revision.current) setSettings(readLocalSettings())
     } finally {
       setLoaded(true)
     }
@@ -103,10 +108,27 @@ export function useSettings() {
     })
   }, [persistSettings])
 
+  const chooseMasjids = useCallback(async (selectedMasjidIds: string[]) => {
+    const session = getPrivateSession()
+    const ticket = ++revision.current
+    if (session) {
+      try { await savePrivateUserSettings(selectedMasjidIds, session) }
+      catch { throw Error('Unable to save your list. Sign in again or retry.') }
+    }
+    if (ticket !== revision.current || session?.userId !== getPrivateSession()?.userId) {
+      throw Error('Profile changed. Try again.')
+    }
+    const next = { ...settings, selectedMasjidIds }
+    try { localStorage.setItem(storageKey(), JSON.stringify(next)) }
+    catch { if (!session) throw Error('Allow browser storage to save your list.') }
+    setSettings(next)
+  }, [settings])
+
   const clearLoginRequirement = useCallback(() => setRequiresLogin(false), [])
 
   return {
     settings,
+    chooseMasjids,
     updateSettings,
     toggleMasjid,
     loaded,

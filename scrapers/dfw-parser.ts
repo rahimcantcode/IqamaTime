@@ -1,6 +1,7 @@
 import { normalizeTime, compareTimesAsc } from './normalizeTime'
 import { parseTime } from '../lib/prayer-utils'
 import type { TimesOnly } from './database'
+import catalog from '../data/dfw.json'
 import { validatePrayerTimes } from './validation'
 
 const daily = ['fajr','dhuhr','asr','maghrib','isha'] as const
@@ -21,14 +22,17 @@ function friday(id: number, text: string): string[] {
     1: 'jumuah [123] khutbah @ salah @',
     8: '(?:1st|2nd|3rd) jumuah @ @',
     10: '(?:first|second|third) service @',
-    11: 'jummah khutbah begins at @',
+    11: 'jumuah(?: [123])? @',
+    14: '(?:arabic|english) @',
     12: 'jummah prayer [123] khutbah: *@ *[|] *prayer: *@',
     17: 'jummah [(]friday[)] @ @',
     18: 'jumuah(?: [123])? @',
     25: 'khutbah @\\.? prayer @',
     26: '(?:first|second|third) jumuah @ adhan · iqamah @',
     27: 'jumuah [123] (?:khutbah ){1,2}@ iqamah @',
-    28: 'jumma [123] @',
+    28: 'jummah(?: [123])? @ @',
+    30: 'friday prayers jumuah @',
+    42: 'jumuah khutba @',
     35: '(?:first|second|third) khutbah @',
     38: '(?:1st|2nd|3rd) jumuah lecture: *@ salah: *@',
     47: '(?:1st|2nd|3rd) jumuah @',
@@ -39,6 +43,7 @@ function friday(id: number, text: string): string[] {
     74: 'friday-home .*?jumuah @',
     77: 'khutbah @',
   }
+  if (id===14) text=text.replace(/\b(Arabic|English) ([1-3]:\d\d)\b(?! *[ap]m)/gi,'$1 $2 PM')
   const pattern = patterns[id] ?? 'friday iqama[h]?(?: [123])? @'
   const services = [...text.matchAll(new RegExp(pattern.replaceAll('@',clock),'gi'))]
     .map(m => normalizeTime(m[0].match(time)?.at(-1)))
@@ -58,6 +63,7 @@ function checkDate(text: string, date: string) {
 export function parseDFW(id: number, raw: string, date: string, sunset?: number): TimesOnly {
   const text = compact(raw)
   let block = text
+  if([11,18,59].includes(id)) checkDate(text.slice(0,230),date)
   if ([1,8,12,17,18,25,47,59,77].includes(id)) {
     const section = text.match(/(?:PRAYER TIMINGS|Daily Prayer Timings|Today.s? Prayer Times|Today This Week|Salah Athan Iqamah|Prayer Times 1\d Rajab)[\s\S]{0,650}/i)
     if(section) checkDate(section[0],date)
@@ -83,15 +89,14 @@ export function parseDFW(id: number, raw: string, date: string, sunset?: number)
       daily.forEach((k,i)=>{values[k]=normalizeTime(row[2*i])})
     }
   } else {
-    if(id===10) block = text.replace(/jumuah adhan/ig, 'Dhuhr Adhan')
+    if(id===30) block = text.replace(/ NEXT /ig,' ')
     if(id===38) block = text.split(/adhan until iqamah /i)[1] ?? ''
-    if(id===26) block = text.replace(/jumuah adhan /i,'Dhuhr Adhan ')
-    if([2,3,5,6,7,28].includes(id)) {
+    if([2,3,5,6,7].includes(id)) {
       block = text.split(/jummah\/other prayer iqamah? (?:a(?:than|dhan|zaan) )?/i)[1] ?? ''
     }
     for (const key of daily) {
       let found: string | undefined
-      if([2,3,5,6,7,28].includes(id)) {
+      if([2,3,5,6,7].includes(id)) {
         found = block.match(rx(key+' @'))?.[1]
       } else if ([1,10,27,77].includes(id)) {
         const match=block.match(rx(key+'(?: ?[,|]? ?(?:next prayer|next|now))? (?:starts|adhan) *(\\d{1,2}:\\d\\d(?: *[ap]m)?) *[|]? *iqamah *(\\d{1,2}:\\d\\d(?: *[ap]m)?)'))
@@ -101,13 +106,19 @@ export function parseDFW(id: number, raw: string, date: string, sunset?: number)
         found = block.match(rx(key+' @ adhan @ iqama'))?.[2]
       } else if (id===26) {
         found = block.match(rx(key+' adhan @ @ iqamah'))?.[2]
-      } else if ([11,58].includes(id)) {
+      } else if(id===14) {
+        found=block.match(rx(key+' athan @ iqama @'))?.[2]
+      } else if (id===58) {
         found = block.match(rx(key+' (?:azaan (?:@ )?)?iqamah? @'))?.[2] ?? block.match(rx(key+' (?:azaan )?iqamah? @'))?.[1]
       } else if(id===38) {
         const section=block.split(new RegExp('\\b'+key+' ','i'))[1]?.split(/dhuhr|asr |maghrib|isha|1st jumuah/i)[0]
         const fields = section?.match(time)
         if(fields?.length === (key==='maghrib'?3:4)) found=fields.at(-1)
-      } else if([8,17,18,25,35,47,49,55,59].includes(id)) {
+      } else if([8,11,17,18,25,28,30,35,42,47,49,55,59].includes(id)) {
+        if(id===30) {
+          const delay = block.match(rx(key+' @ \\+(\\d{1,2}) min'))
+          if(delay && +delay[2]<=30) values[key]=plus(mins(delay[1])+Number(delay[2]))
+        }
         found = block.match(rx(key+' (?:\\(hanafi\\) )?@\\.? @'))?.[2]
         if([17,55].includes(id) && !found) {
           const relative = block.match(rx(key+' @ (\\d{1,2}) min(?:utes)? after (?:the )?a(?:th|dh)an'))
@@ -121,8 +132,9 @@ export function parseDFW(id: number, raw: string, date: string, sunset?: number)
       values.maghrib = plus(sunset+Number(offset[1]??offset[2]))
     }
   }
-  validatePrayerTimes({masjidName:String(id), date, ...values})
-  const minutes = daily.map(k=>mins(values[k]!))
+  if ([10,26].includes(id) && !values.dhuhr && !/jumuah adhan/i.test(text)) throw Error('Missing midday prayer')
+  validatePrayerTimes({masjidName:catalog.find(s=>s.id===id)?.name ?? String(id), date, ...values})
+  const minutes = daily.map(k=>mins(values[k] ?? values.jummah1!))
   if (minutes[0]<210 || minutes[0]>510 || minutes[1]<690 || minutes[1]>930 ||
       minutes[2]<840 || minutes[3]<1000 || minutes[3]>1305 || minutes[4]>1395 ||
       minutes.some((n,i)=>i>0 && n<=minutes[i-1])) throw Error('Implausible daily sequence')

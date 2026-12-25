@@ -25,7 +25,7 @@ async function localSunset(s: Source, date: string) {
 }
 
 async function readSchedule(page: Page, s: Source) {
-  const res = await page.goto(s.url, {waitUntil:'domcontentloaded', timeout:32000})
+  const res = await page.goto(s.widget ?? s.url, {waitUntil:'domcontentloaded', timeout:32000})
   if(!res?.ok()) throw Error('Prayer page HTTP '+res?.status())
   if (s.adapter==='mohid') {
     const daily = await page.locator('#daily').innerText({timeout:5000})
@@ -33,6 +33,7 @@ async function readSchedule(page: Page, s: Source) {
     return 'Jummah/Other Prayer '+daily+' '+(fri||'')
   }
   const provider = s.adapter==='athan' ? 'timing.athanplus.com' :
+    s.adapter==='masjidapps' ? 'portal.masjidapps.com' :
     s.adapter==='rawdah' ? 'live-app.myrawdah.com' : null
   if(provider) {
     await page.frameLocator('iframe[src*="'+provider+'"]').first().getByText(/fajr/i)
@@ -47,7 +48,15 @@ async function readSchedule(page: Page, s: Source) {
   }
   await page.getByText(/fajr|fajar/i).first().waitFor({state:'attached',timeout:9500}).catch(()=>{})
   await page.waitForFunction(()=>/isha/i.test(document.body.innerText) && /\d:\d\d/.test(document.body.innerText),undefined,{timeout:6500}).catch(()=>{})
-  if ([10,11,38,74].includes(s.id)) await page.waitForTimeout(2600)
+  if ([10,11,38,49,74].includes(s.id)) await page.waitForTimeout(2600)
+  if(s.id===49) return page.locator('body').evaluate(body=>{
+    const copy = body.cloneNode(true) as HTMLElement
+    copy.querySelectorAll('script,style,svg,noscript').forEach(el=>el.remove())
+    const walk = document.createTreeWalker(copy,NodeFilter.SHOW_TEXT)
+    const parts = []
+    while (walk.nextNode()) parts.push(walk.currentNode.textContent)
+    return parts.join(' ')
+  })
   const text = await page.locator('body').innerText({timeout:5000})
   if(s.id===74) {
     await page.goto(s.also![0],{waitUntil:'domcontentloaded',timeout:20000})
@@ -59,10 +68,10 @@ async function readSchedule(page: Page, s: Source) {
 async function runOne(browser: Browser, s: Source) {
   const start=Date.now()
   const date=todayDate()
-  const page=await browser.newPage({timezoneId:'America/Chicago'})
+  const page=await browser.newPage({viewport:{width:1600,height:1000},timezoneId:'America/Chicago'})
   try {
     const [text,sunset]=await Promise.all([readSchedule(page,s),localSunset(s,date).catch(()=>undefined)])
-    if(process.env.SCRAPE_DRY_RUN==='1' && [10,11,26,38,74].includes(s.id)) {
+    if(process.env.SCRAPE_DRY_RUN==='1' && [14,28].includes(s.id)) {
       const whole = text.replace(/\s+/g,' ')
       console.log('REVIEW',s.id,whole.match(/.{0,60}(?:Dhuhr|Duhar|Jumu.ah|Jummah|Adhān|Iqama [0-9]).{0,160}/gi)?.slice(0,8).join(' '))
     }

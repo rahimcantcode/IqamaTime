@@ -3,6 +3,8 @@ export interface Masjid {
   name: string
   city: string
   website_url: string
+  friday_kind?: string
+  friday_venue?: string
   active: boolean
   created_at: string
 }
@@ -16,6 +18,7 @@ export interface PrayerTimes {
   asr: string | null
   maghrib: string | null
   isha: string | null
+  friday_date?: string
   jummah1: string | null
   jummah2: string | null
   jummah3: string | null

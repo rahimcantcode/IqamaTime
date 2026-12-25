@@ -2,7 +2,7 @@
 /**
  * Master scraper runner
  * Runs all masjid scrapers and logs results.
- * Schedule: daily at 06:17 UTC (after midnight America/Chicago) via cron or Vercel cron.
+ * Schedule: 06:17 and 10:17 UTC daily, plus Friday at 15:37 UTC on GitHub Actions.
  *
  * Usage:
  *   npx tsx scrapers/scrape_all.ts

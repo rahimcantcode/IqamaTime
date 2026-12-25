@@ -19,5 +19,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install chromium --only-shell
-      - run: node scripts/audit-extra.mjs
-      - run: node scripts/contact-sheets.mjs
+      - run: npm run check
+      - run: node scripts/check-live.mjs
+        if: always()
+        continue-on-error: true
+      - run: node --import tsx scrapers/scrape_all.ts
+        if: always()
+        env:
+          SCRAPE_DRY_RUN: '1'
+          TZ: America/Chicago
