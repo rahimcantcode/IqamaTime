@@ -20,6 +20,8 @@ jobs:
       - run: node scripts/audit-dfw.mjs
       - run: node scripts/check-live.mjs
         if: always()
+      - run: node scripts/check-live-nearby.mjs
+        if: always()
       - uses: actions/upload-artifact@v4
         if: always()
         with:

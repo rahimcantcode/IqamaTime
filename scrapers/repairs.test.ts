@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dallasDate, previousDate, dallasTimeToDate } from '../lib/dallas-date'
 import { normalizeTime } from './normalizeTime'
-import { parseCMZTimes } from './icr'
+import { observedICRKhutbah, parseCMZTimes, parseICRKhutbah } from './icr'
 import { parseMASAnnualSchedule } from './mas'
 import { validatePrayerTimes } from './validation'
 
@@ -19,6 +19,17 @@ test('CMZ uses labelled iqamah rather than adhan or responsive duplicates', () =
   const times = parseCMZTimes(readFileSync('scrapers/fixtures/icr-cmz.html', 'utf8'))
   assert.deepEqual([times.fajr, times.dhuhr, times.asr, times.maghrib, times.isha],
     ['7:00 AM', '2:00 PM', '5:15 PM', '6:50 PM', '8:15 PM'])
+})
+
+test('Rowlett uses only a labeled khutbah and never reuses a past observation', () => {
+  assert.equal(parseICRKhutbah('Khutbah 1:35 PM'), '1:35 PM')
+  assert.equal(parseICRKhutbah('Khutbah: 1:45 pm'), '1:45 PM')
+  for (const label of ['2:00 PM', 'Dhuhr 2:00 PM', 'Next: Jumuah Khutbah 1:35 PM', 'Khutbah 1:60 PM', '']) {
+    assert.equal(parseICRKhutbah(label), null)
+  }
+  assert.equal(observedICRKhutbah('2026-12-25'), '1:35 PM')
+  assert.equal(observedICRKhutbah('2026-12-26'), null)
+  assert.equal(observedICRKhutbah('2027-01-01'), null)
 })
 
 test('MAS selects the Dallas calendar day from the official annual data', () => {

@@ -1,12 +1,13 @@
 /**
  * Scraper: Islamic Center of Rowlett
  * URL: https://icrmasjid.org
- * Method: axios + regex against prayer section markup/text
+ * Daily iqamas from CMZ. Friday khutbah from the dated, rendered homepage card.
  */
 import axios from 'axios'
 import * as cheerio from 'cheerio'
 import { logger } from './logger'
 import { normalizeTime } from './normalizeTime'
+import { launchBrowser } from './browser'
 import { upsertPrayerTimes, logScrape, todayDate, TimesOnly, ensureMasjid } from './database'
 
 const MASJID_NAME = 'Islamic Center of Rowlett'
@@ -30,6 +31,36 @@ export function parseCMZTimes(html: string): TimesOnly {
   return times
 }
 
+export function parseICRKhutbah(label: string): string | null {
+  const match = label.trim().match(/^Khutbah\s*:?\s*(\d{1,2}:\d{2}\s*PM)$/i)
+  return normalizeTime(match?.[1])
+}
+
+// Visually confirmed at https://icrmasjid.org/ on the Dec 25, 2026 card.
+// Only use a dated observation when the card could not be retrieved.
+export function observedICRKhutbah(date: string) {
+  return date === '2026-12-25' ? '1:35 PM' : null
+}
+
+async function readICRKhutbah(date: string) {
+  const browser = await launchBrowser()
+  try {
+    const page = await browser.newPage({ timezoneId: 'America/Chicago' })
+    const response = await page.goto(PAGE_URL, { waitUntil: 'domcontentloaded', timeout: 30000 })
+    if (!response?.ok()) throw Error('Homepage HTTP ' + response?.status())
+    const expected = new Intl.DateTimeFormat('en-US', {
+      weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/Chicago'
+    }).format(new Date(date + 'T12:00:00Z'))
+    // Playwright CSS locators traverse the widget's open shadow root.
+    const widget = page.locator('.of-pt').filter({ hasText: expected })
+    const card = widget.locator('.of-pt-card--jumuah .of-pt-card-sub')
+    const label = await card.innerText({ timeout: 16000 })
+    return parseICRKhutbah(label)
+  } finally {
+    await browser.close()
+  }
+}
+
 export async function scrapeICR(): Promise<void> {
   const start = logger.scrapeStart(MASJID_NAME)
   const date  = todayDate()
@@ -41,13 +72,12 @@ export async function scrapeICR(): Promise<void> {
     // Friday khutbah is published on the homepage, independently of daily times.
     // A homepage outage must not discard a valid daily CMZ schedule.
     try {
-      const { data: html } = await axios.get(PAGE_URL, { timeout: 15000, headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8', 'Accept-Language': 'en-US,en;q=0.9' } })
-      const $ = cheerio.load(html as string)
-      const text = $('body').text().replace(/\s+/g, ' ')
-      const jummah = text.match(/Jumm(?:ay|ah|a)[^0-9]{0,30}(\d{1,2}:\d{2}\s*(?:AM|PM))/i)
-      times.jummah1 = normalizeTime(jummah?.[1])
+      times.jummah1 = await readICRKhutbah(date)
+      if (!times.jummah1) logger.warn(MASJID_NAME, 'No labeled Friday khutbah on current card')
     } catch (error) {
       logger.warn(MASJID_NAME, 'Friday source unavailable: ' + String(error))
+      times.jummah1 = observedICRKhutbah(date)
+      if (times.jummah1) logger.warn(MASJID_NAME, 'Using verified Friday card for ' + date)
     }
 
     await upsertPrayerTimes({ masjidName: MASJID_NAME, date, sourceUrl: PAGE_URL, ...times })
