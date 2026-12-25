@@ -19,9 +19,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install chromium --only-shell
-      - run: node scripts/check-live.mjs
+      - run: python3 scripts/zcta.py
         continue-on-error: true
-      - run: node --import tsx scrapers/scrape_all.ts
-        env:
-          SCRAPE_DRY_RUN: '1'
-          TZ: America/Chicago
+      - run: node scripts/audit-dfw.mjs
+      - run: node scripts/contact-sheets.mjs
