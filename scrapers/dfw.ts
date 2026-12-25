@@ -47,10 +47,11 @@ async function readSchedule(page: Page, s: Source) {
   }
   await page.getByText(/fajr|fajar/i).first().waitFor({state:'attached',timeout:9500}).catch(()=>{})
   await page.waitForFunction(()=>/isha/i.test(document.body.innerText) && /\d:\d\d/.test(document.body.innerText),undefined,{timeout:6500}).catch(()=>{})
+  if ([10,11,38,74].includes(s.id)) await page.waitForTimeout(2600)
   const text = await page.locator('body').innerText({timeout:5000})
   if(s.id===74) {
     await page.goto(s.also![0],{waitUntil:'domcontentloaded',timeout:20000})
-    return text+' '+(await page.locator('body').innerText({timeout:3500})).slice(0,450)
+    return text+' friday-home '+(await page.locator('body').innerText({timeout:3500})).slice(0,450)
   }
   return text
 }
@@ -61,6 +62,10 @@ async function runOne(browser: Browser, s: Source) {
   const page=await browser.newPage({timezoneId:'America/Chicago'})
   try {
     const [text,sunset]=await Promise.all([readSchedule(page,s),localSunset(s,date).catch(()=>undefined)])
+    if(process.env.SCRAPE_DRY_RUN==='1' && [10,11,26,38,74].includes(s.id)) {
+      const whole = text.replace(/\s+/g,' ')
+      console.log('REVIEW',s.id,whole.match(/.{0,60}(?:Dhuhr|Duhar|Jumu.ah|Jummah|Adhān|Iqama [0-9]).{0,160}/gi)?.slice(0,8).join(' '))
+    }
     let times
     for (let attempt=0; ; attempt++) {
       try {

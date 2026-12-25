@@ -36,7 +36,7 @@ function friday(id: number, text: string): string[] {
     55: 'jumuah @',
     58: 'khutbah: *@ prayer: *@',
     59: 'jumuah(?: [123])? @',
-    74: 'jumuah @',
+    74: 'friday-home .*?jumuah @',
     77: 'khutbah @',
   }
   const pattern = patterns[id] ?? 'friday iqama[h]?(?: [123])? @'
@@ -83,6 +83,7 @@ export function parseDFW(id: number, raw: string, date: string, sunset?: number)
       daily.forEach((k,i)=>{values[k]=normalizeTime(row[2*i])})
     }
   } else {
+    if(id===10) block = text.replace(/jumuah adhan/ig, 'Dhuhr Adhan')
     if(id===38) block = text.split(/adhan until iqamah /i)[1] ?? ''
     if(id===26) block = text.replace(/jumuah adhan /i,'Dhuhr Adhan ')
     if([2,3,5,6,7,28].includes(id)) {
