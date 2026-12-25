@@ -1,0 +1,32 @@
+name: Review public DFW timetables
+on:
+  workflow_dispatch:
+  push:
+    branches: [dfw-source-audit]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install chromium --with-deps
+      - run: node scripts/audit-dfw.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: timetable-review
+          path: audit/
+          retention-days: 3
+      - run: npm run scrape
+        env:
+          SCRAPE_DRY_RUN: '1'
+          TZ: America/Chicago
