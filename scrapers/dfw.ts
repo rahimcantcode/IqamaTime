@@ -81,13 +81,25 @@ async function readSchedule(page: Page, s: Source) {
   return text
 }
 
+async function readWithRetry(page: Page, source: Source) {
+  try {
+    return await readSchedule(page,source)
+  } catch (error) {
+    // Retry one transient network failure. Respect explicit access and rate limits.
+    if (!(error instanceof Error) || !/Timeout|net::ERR_(?:CONNECTION_RESET|TIMED_OUT|NETWORK_CHANGED)|Prayer page HTTP 50[234]/.test(error.message)) throw error
+    console.warn('Retrying schedule after transient error', source.name)
+    await page.waitForTimeout(3000)
+    return readSchedule(page,source)
+  }
+}
+
 async function runOne(browser: Browser, s: Source) {
   const start=Date.now()
   const date=todayDate()
   const page=await browser.newPage({viewport:{width:1600,height:1000},timezoneId:'America/Chicago'})
   try {
     const [text,sunset]=await Promise.all([
-      readSchedule(page,s),
+      readWithRetry(page,s),
       localSunset(s,date).catch(()=>undefined),
     ])
     let times
