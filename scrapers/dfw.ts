@@ -28,13 +28,13 @@ async function localSunset(s: Source, date: string) {
   return 60*Number(t.slice(0,2))+Number(t.slice(3))
 }
 
-async function readSchedule(page: Page, s: Source) {
+async function readSchedule(page: Page, s: Source, homepage = false) {
   if(s.adapter==='wylie') {
     const response=await page.request.get(s.url,{timeout:20000})
     if(!response.ok()) throw Error('Prayer page HTTP '+response.status())
     return wylieHomepage(await response.text())
   }
-  const res = await page.goto(s.widget ?? s.url, {waitUntil:'domcontentloaded', timeout:32000})
+  const res = await page.goto(homepage ? s.url : s.widget ?? s.url, {waitUntil:'domcontentloaded', timeout:32000})
   if(!res?.ok()) throw Error('Prayer page HTTP '+res?.status())
   if(s.adapter==='bic') {
     await page.waitForTimeout(4500)
@@ -71,8 +71,9 @@ async function readSchedule(page: Page, s: Source) {
   const provider = s.adapter==='athan' ? 'timing.athanplus.com' :
     s.adapter==='rawdah' ? 'live-app.myrawdah.com' : null
   if(provider) {
-    await page.frameLocator('iframe[src*="'+provider+'"]').first().getByText(/fajr/i)
-      .first().waitFor({timeout:15000, state:'attached'}).catch(()=>{})
+    const root = page.url().startsWith('https://'+provider+'/') ? page :
+      page.frameLocator('iframe[src*="'+provider+'"]').first()
+    await root.getByText(/fajr/i).first().waitFor({timeout:15000, state:'attached'}).catch(()=>{})
     for (const frame of page.frames()) {
       if (!frame.url().startsWith('https://'+provider+'/')) continue
       const text=await frame.locator('body').innerText({timeout:3500})
@@ -105,7 +106,8 @@ async function readWithRetry(page: Page, source: Source) {
     if (!(error instanceof Error) || !/widget did not load|Timeout|net::ERR_(?:CONNECTION_RESET|TIMED_OUT|NETWORK_CHANGED)|Prayer page HTTP 50[234]/.test(error.message)) throw error
     console.warn('Retrying schedule after transient error', source.name)
     await page.waitForTimeout(3000)
-    return readSchedule(page,source)
+    // A masjid may change its embed URL. Check the official page on a temporary failure.
+    return readSchedule(page,source,source.adapter === 'athan' && !!source.widget)
   }
 }
 

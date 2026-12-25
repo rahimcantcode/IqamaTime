@@ -29,6 +29,13 @@ test('Grand Prairie never treats Friday Asr as a service',()=>{
   assert.deepEqual([t.asr,t.jummah1,t.jummah2],['3:30 PM','1:30 PM',null])
   assert.throws(()=>parseDFW(74,block,'2026-12-26'))
 })
+test('Al Ansar reads the iqamah column and all three labeled Friday rows from its dated widget',()=>{
+  const body='PRAYER TIMINGS Friday, Dec 25, 2026 Rajab 16, 1448 STARTS IQAMAH Fajr 6:14 AM 6:35 AM Sunrise 7:28 AM Dhuhr 12:27 PM 1:00 PM Asr 3:09 PM 3:50 PM Maghrib 5:27 PM 5:37 PM Isha 6:40 PM 7:30 PM Jumuah 1 12:45 PM Jumuah 2 1:45 PM Jumuah 3 2:30 PM'
+  const t=parseDFW(59,body,date)
+  assert.deepEqual([t.fajr,t.dhuhr,t.asr,t.maghrib,t.isha],['6:35 AM','1:00 PM','3:50 PM','5:37 PM','7:30 PM'])
+  assert.deepEqual([t.jummah1,t.jummah2,t.jummah3],['12:45 PM','1:45 PM','2:30 PM'])
+  assert.throws(()=>parseDFW(59,body,'2026-12-26'))
+})
 test('Southlake separates three Friday services and rejects a dated prior day',()=>{
   const body='Prayer Timings Friday, Dec 25, 2026 Fajr Starts 6:16 AM Iqamah 6:30 AM Dhuhr Starts 12:29 PM Iqamah 1:45 PM Asr Starts 3:51 PM Iqamah 4:15 PM Maghrib Starts 5:29 PM Iqamah 5:34 PM Isha Starts 6:41 PM Iqamah 7:30 PM Jumu’ah 1 Khutbah 12:25 PM Salah 12:45 PM Jumu’ah 2 Khutbah 1:25 PM Salah 1:40 PM Jumu’ah 3 Khutbah 2:15 PM Salah 2:30 PM'
   const t=parseDFW(1,body,date)

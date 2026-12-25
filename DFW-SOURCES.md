@@ -10,7 +10,7 @@ The one-time in-app prompt is gated by `NEXT_PUBLIC_NEARBY_PROMPT=1` at build ti
 
 | ID | Masjid | City | Source | Status | Location match | Notes |
 |---|---|---|---|---|---|---|
-| 100 | Islamic Center of Rowlett | Rowlett | [icrmasjid.org](https://icrmasjid.org) | Existing | Yes | Friday - Khutbah |
+| 100 | Islamic Center of Rowlett | Rowlett | [icrmasjid.org](https://icrmasjid.org) | Existing | Yes | Use the dated Jumu'ah card. The Dec 25, 2026 khutbah was visually confirmed at 1:35 PM. The homepage can refuse automated requests. |
 | 101 | EPIC Masjid | Plano | [epicmasjid.org](https://epicmasjid.org) | Existing | Yes |  |
 | 102 | American Imams Academy | Sachse | [imamsacademy.org](https://imamsacademy.org) | Existing | Yes |  |
 | 103 | SMS Masjid of Sachse | Sachse | [sachsemasjid.org](https://sachsemasjid.org) | Existing | Yes | Friday - Khutbah |
@@ -83,7 +83,7 @@ The one-time in-app prompt is gated by `NEXT_PUBLIC_NEARBY_PROMPT=1` at build ti
 | 56 | Barkaat-Ul-Quran Islamic Center | Irving | [www.barkaatulquran.org](https://www.barkaatulquran.org/) [Link 2](https://www.barkaatulquran.org/about/) [Link 3](https://www.barkaatulquran.org/contact-us/) | Pending | Pending | Browser challenge. |
 | 57 | Las Colinas Islamic Center | Irving | [Website](https://lascolinasmasjid.org/) [Map](https://prayersconnect.com/en/mosques/84033672-las-colinas-islamic-center-irving-texas-united-states) | Integrated | Yes | Salah |
 | 58 | Dallas Diyanet Mosque | Richardson | [tarfdallas.com](https://tarfdallas.com/) | Integrated | Yes | Friday - Salah |
-| 59 | Al Ansar Society | Richardson | [alansarsociety.org](https://alansarsociety.org/new/) [Link 2](https://timing.athanplus.com/masjid/widgets/monthly?masjid_id=OLnz5WLM&theme=1) | Integrated | Yes | Friday - Service |
+| 59 | Al Ansar Society | Richardson | [Website](https://alansarsociety.org/new/) [Daily and Friday widget](https://timing.athanplus.com/masjid/widgets/embed?theme=2&masjid_id=OLnz5WLM&monthly=no) [Monthly](https://timing.athanplus.com/masjid/widgets/monthly?masjid_id=OLnz5WLM&theme=1) | Integrated | Yes | Three Friday services. Check the dated widget first. |
 | 60 | Imam Abu Hanifa Masjid / Masjid Ahsan | Richardson | [prayersconnect.com](https://prayersconnect.com/mosques/84029984-imam-abu-hanifa-masjid-richardson-texas-united-states) [Link 2](https://openbaab.com/masjid/abu-hanifa-mosque) | Directory | Pending | Needs a primary source. |
 | 61 | Masjid Rassull Center | Dallas | [masjidrassullcenter.com](https://masjidrassullcenter.com/salah.html) [Link 2](https://masjidrassullcenter.com/contact.php) | Pending | Pending | General prayer information. |
 | 62 | Al Razzaq Islamic Centre | Dallas | [www.zabihah.com](https://www.zabihah.com/mosques/13873bf6-776a-11ef-95ae-6045bdeb9f57/al-razak-islamic-center-dallas-tx) | Directory | Pending | Needs a primary source. |
