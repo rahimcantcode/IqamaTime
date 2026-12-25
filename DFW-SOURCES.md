@@ -13,8 +13,8 @@ The one-time in-app prompt is gated by `NEXT_PUBLIC_NEARBY_PROMPT=1` at build ti
 | 100 | Islamic Center of Rowlett | Rowlett | [icrmasjid.org](https://icrmasjid.org) | Existing | Yes | Friday - Khutbah |
 | 101 | EPIC Masjid | Plano | [epicmasjid.org](https://epicmasjid.org) | Existing | Yes |  |
 | 102 | American Imams Academy | Sachse | [imamsacademy.org](https://imamsacademy.org) | Existing | Yes |  |
-| 103 | SMS Masjid of Sachse | Sachse | [sachsemasjid.org](https://sachsemasjid.org) | Existing | Yes |  |
-| 104 | Valley Ranch Islamic Center | Irving | [vric.org](https://vric.org/prayertimes) | Existing | Yes |  |
+| 103 | SMS Masjid of Sachse | Sachse | [sachsemasjid.org](https://sachsemasjid.org) | Existing | Yes | Friday - Khutbah |
+| 104 | Valley Ranch Islamic Center | Irving | [vric.org](https://vric.org/prayertimes) | Existing | Yes | Friday - Khutbah |
 | 105 | Qalam Masjid | Carrollton | [qalamcampus.org](https://qalamcampus.org) | Existing | Yes |  |
 | 106 | Islamic Association of Collin County | Plano | [planomasjid.org](https://planomasjid.org) | Existing | Yes |  |
 | 107 | Masjid Yaseen | Garland | [masjidyaseen.org](https://masjidyaseen.org) | Existing | Yes |  |

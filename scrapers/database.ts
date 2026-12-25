@@ -152,9 +152,13 @@ export async function upsertPrayerTimes(data: ScrapedPrayerTimes): Promise<void>
       asr:        data.asr,
       maghrib:    data.maghrib,
       isha:       data.isha,
-      jummah1:    data.jummah1,
-      jummah2:    data.jummah2,
-      jummah3:    data.jummah3,
+      // Omit unavailable Friday data so a widget outage cannot erase this day's
+      // verified services on conflict. A new publication replaces the entire set.
+      ...(data.jummah1 ? {
+        jummah1: data.jummah1,
+        jummah2: data.jummah2,
+        jummah3: data.jummah3,
+      } : {}),
       scraped_at: new Date().toISOString(),
       source_url: data.sourceUrl ?? null,
     },

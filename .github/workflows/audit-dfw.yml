@@ -17,7 +17,7 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-      - run: npm ci
+      - run: npm ci --no-audit --no-fund
       - run: npx playwright install chromium --only-shell
       - run: node scripts/check-live.mjs
         continue-on-error: true

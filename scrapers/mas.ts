@@ -93,9 +93,11 @@ export async function scrapeMAS(): Promise<void> {
     const { data: homeHtml } = await axios.get(HOME_URL, { timeout: 15000, headers: HEADERS })
     const $ = cheerio.load(homeHtml as string)
     const src = $('script[src]').map((_, el) => $(el).attr('src')).get().find(src => /(?:^|\/)assets\/main\.js/.test(src))
-    if (!src) throw new Error('MAS annual prayer schedule script missing')
-    const scriptUrl = new URL(src, HOME_URL).toString()
-    const { data: script } = await axios.get(scriptUrl, { timeout: 15000, headers: HEADERS })
+    // The annual table is also published as a standalone, same-origin asset.
+    // Keep validating its year and daily row even if the homepage has no script tags.
+    const scriptUrl = new URL(src ?? '/assets/main.js', HOME_URL)
+    if (scriptUrl.origin !== HOME_URL) throw new Error('Unexpected MAS schedule origin')
+    const { data: script } = await axios.get(scriptUrl.href, { timeout: 25000, headers: HEADERS })
     const times = parseMASAnnualSchedule(script as string, date)
     await upsertPrayerTimes({ masjidName: MASJID_NAME, date, sourceUrl: HOME_URL, ...times })
     const dur = logger.scrapeEnd(MASJID_NAME, start, true)

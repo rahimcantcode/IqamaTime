@@ -37,7 +37,7 @@ export async function scrapeSMS(): Promise<void> {
 
   try {
     const { data: html } = await axios.get(URL, {
-      timeout: 15000,
+      timeout: 30000,
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; IqamaTimeBot/1.0)' },
     })
 
