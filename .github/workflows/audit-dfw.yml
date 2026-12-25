@@ -19,13 +19,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install chromium --only-shell
-      - run: npm run build
+      - run: npm test
+      - run: node scripts/check-live.mjs
+        continue-on-error: true
+      - run: node --import tsx scrapers/scrape_all.ts
         env:
-          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:4567
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: fixture
-          NEXT_PUBLIC_NEARBY_PROMPT: '1'
-      - run: node scripts/nearby-smoke.mjs
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:4567
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: fixture
-          NEXT_PUBLIC_NEARBY_PROMPT: '1'
+          SCRAPE_DRY_RUN: '1'
+          TZ: America/Chicago

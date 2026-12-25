@@ -60,3 +60,13 @@ test('The Colony resolves the posted offset against its own adhan',()=>{
   assert.deepEqual([t.fajr,t.maghrib,t.jummah1],['6:45 AM','5:32 PM','1:45 PM'])
   assert.throws(()=>parseDFW(30,text.replace('+5 min',''),date))
 })
+
+test('FaithfulTimes bilingual view has the same offset as the small widget',()=>{
+  const full="December 25, 2026 Fajr الفجر ATHAN 6:15 AM IQAMA 6:45 AM Dhuhr الظهر ATHAN 12:28 PM IQAMA 1:45 PM Asr العصر ATHAN 3:09 PM IQAMA 4:00 PM Maghrib المغرب ATHAN 5:27 PM IQAMA +5 Isha العشاء ATHAN 6:40 PM IQAMA 7:30 PM Jumu'ah 1:45 PM"
+  const t=parseDFW(30,full,date)
+  assert.deepEqual([t.fajr,t.maghrib,t.jummah1],['6:45 AM','5:32 PM','1:45 PM'])
+})
+test('Coppell takes both iqamah times from the official MasjidApps table',()=>{
+  const t=parseDFW(28,'Salah Adhan Iqamah Fajr 06:15 AM 06:45 AM Sunrise 07:29 AM Dhuhr 12:28 PM 02:00 PM Asr 03:10 PM 04:00 PM Maghrib 05:28 PM 05:33 PM Isha 06:41 PM 07:30 PM Jummah 01:15 PM 01:35 PM Khateeb Jummah 2 02:30 PM 02:50 PM', date)
+  assert.deepEqual([t.asr,t.isha,t.jummah1,t.jummah2],['4:00 PM','7:30 PM','1:35 PM','2:50 PM'])
+})

@@ -33,7 +33,6 @@ async function readSchedule(page: Page, s: Source) {
     return 'Jummah/Other Prayer '+daily+' '+(fri||'')
   }
   const provider = s.adapter==='athan' ? 'timing.athanplus.com' :
-    s.adapter==='masjidapps' ? 'portal.masjidapps.com' :
     s.adapter==='rawdah' ? 'live-app.myrawdah.com' : null
   if(provider) {
     await page.frameLocator('iframe[src*="'+provider+'"]').first().getByText(/fajr/i)
@@ -48,7 +47,7 @@ async function readSchedule(page: Page, s: Source) {
   }
   await page.getByText(/fajr|fajar/i).first().waitFor({state:'attached',timeout:9500}).catch(()=>{})
   await page.waitForFunction(()=>/isha/i.test(document.body.innerText) && /\d:\d\d/.test(document.body.innerText),undefined,{timeout:6500}).catch(()=>{})
-  if ([10,11,38,49,74].includes(s.id)) await page.waitForTimeout(2600)
+  if ([10,11,28,30,38,49,74].includes(s.id)) await page.waitForTimeout(2600)
   if(s.id===49) return page.locator('body').evaluate(body=>{
     const copy = body.cloneNode(true) as HTMLElement
     copy.querySelectorAll('script,style,svg,noscript').forEach(el=>el.remove())
@@ -70,11 +69,10 @@ async function runOne(browser: Browser, s: Source) {
   const date=todayDate()
   const page=await browser.newPage({viewport:{width:1600,height:1000},timezoneId:'America/Chicago'})
   try {
-    const [text,sunset]=await Promise.all([readSchedule(page,s),localSunset(s,date).catch(()=>undefined)])
-    if(process.env.SCRAPE_DRY_RUN==='1' && [14,28].includes(s.id)) {
-      const whole = text.replace(/\s+/g,' ')
-      console.log('REVIEW',s.id,whole.match(/.{0,60}(?:Dhuhr|Duhar|Jumu.ah|Jummah|Adhān|Iqama [0-9]).{0,160}/gi)?.slice(0,8).join(' '))
-    }
+    const [text,sunset]=await Promise.all([
+      readSchedule(page,s),
+      [2,3,5,6,7,17,35,55,58,77].includes(s.id) ? localSunset(s,date).catch(()=>undefined) : undefined,
+    ])
     let times
     for (let attempt=0; ; attempt++) {
       try {
@@ -83,11 +81,6 @@ async function runOne(browser: Browser, s: Source) {
         break
       } catch(error) {
         if(attempt || ['mohid','athan','rawdah','unity-gp'].includes(s.adapter)) {
-          if(process.env.SCRAPE_DRY_RUN==='1') {
-            const sample=text.replace(/\s+/g,' ')
-            const pos=Math.max(0,sample.search(/fajr|fajar/i)-48)
-            console.warn('SAMPLE',s.id,sample.slice(pos,pos+530))
-          }
           throw error
         }
         await page.waitForTimeout(2300)

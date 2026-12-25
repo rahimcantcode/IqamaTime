@@ -31,7 +31,7 @@ function friday(id: number, text: string): string[] {
     26: '(?:first|second|third) jumuah @ adhan · iqamah @',
     27: 'jumuah [123] (?:khutbah ){1,2}@ iqamah @',
     28: 'jummah(?: [123])? @ @',
-    30: 'friday prayers jumuah @',
+    30: 'jumuah @',
     42: 'jumuah khutba @',
     35: '(?:first|second|third) khutbah @',
     38: '(?:1st|2nd|3rd) jumuah lecture: *@ salah: *@',
@@ -89,7 +89,11 @@ export function parseDFW(id: number, raw: string, date: string, sunset?: number)
       daily.forEach((k,i)=>{values[k]=normalizeTime(row[2*i])})
     }
   } else {
-    if(id===30) block = text.replace(/ NEXT /ig,' ')
+    if(id===30) {
+      checkDate(text.slice(0,145),date)
+      block = text.replace(/ NEXT /ig,' ').replace(/[\u0600-\u06ff]+ /g,'')
+        .replace(/ ATHAN /ig,' ').replace(/ IQAMA \+(\d{1,2})(?= |$)/ig,' +$1 min').replace(/ IQAMA /ig,' ')
+    }
     if(id===38) block = text.split(/adhan until iqamah /i)[1] ?? ''
     if([2,3,5,6,7].includes(id)) {
       block = text.split(/jummah\/other prayer iqamah? (?:a(?:than|dhan|zaan) )?/i)[1] ?? ''
