@@ -106,3 +106,29 @@ test('Wylie reads Friday from static markup without loading videos',()=>{
   const t=parseDFW(49,wylieHomepage("<div><span>Fajr</span><span>06:14</span><span>AM</span><span>06:30</span><span>AM</span><span>Dhuhr</span><span>12:26</span><span>PM</span><span>01:00</span><span>PM</span><span>Asr</span><span>03:08</span><span>PM</span><span>04:00</span><span>PM</span><span>Maghrib</span><span>05:26</span><span>PM</span><span>05:36</span><span>PM</span><span>Isha</span><span>06:39</span><span>PM</span><span>07:30</span><span>PM</span><span>Jumu'ah</span><span>01:15</span><span>PM</span><span>Iqamah</span><span>01:45</span><span>PM</span><span></span></div>"),date)
   assert.deepEqual([t.fajr,t.maghrib,t.jummah1],['6:30 AM','5:36 PM','1:45 PM'])
 })
+
+test('BIC Wylie uses the published offset and khutbah independent of daily Dhuhr',()=>{
+  const text='Prayer times: Fajr: iqamah is at 6:30am Dhuhr: iqamah at 2:00pm Asr: iqamah at 4:00pm Maghreb: iqamah 10 minutes after Isha: iqamah at 7:15pm Jummah: Khutbah at 2:10pm Wylie, Texas December 25, 2026 Rajab 16, 1448 Fajr Dhuhr Asr Maghrib Isha Jummah 6:13 AM 12:27 PM 3:08 PM 5:27 PM 6:40 PM 2:00 PM'
+  const t=parseDFW(53,text,date,1046)
+  assert.deepEqual([t.fajr,t.dhuhr,t.maghrib,t.jummah1],['6:30 AM','2:00 PM','5:37 PM','2:10 PM'])
+  assert.throws(()=>parseDFW(53,text,'2026-12-26'))
+  assert.throws(()=>parseDFW(53,text.replace('10 minutes','15 minutes'),date,1046))
+})
+
+test('Maktab dated timetable uses AM only for Fajr and expires safely',()=>{
+  const text='SALAAH TIMINGS Fajr: 6:40 Zuhr: 2:00 ASR: 4:30 Maghrib: Sunset+10 Isha: 8:00 Jumuah: 1:15 Updated: Nov-27-2026'
+  const t=parseDFW(69,text,date,1049)
+  assert.deepEqual([t.fajr,t.asr,t.maghrib,t.jummah1],['6:40 AM','4:30 PM','5:39 PM','1:15 PM'])
+  assert.throws(()=>parseDFW(69,text,'2027-01-14',1049))
+})
+test('Dallas Islamic Foundation reads second column through next-prayer highlights',()=>{
+  const text='Friday, December 25, 2026 · Rajab 16, 1448 AH NEXT PRAYER Dhuhr 12:29 PM Azan in 5h 35m Today’s prayer times PRAYER AZAN IQAMAH Fajr 6:15 AM 6:30 AM Dhuhr Next 12:29 PM 1:30 PM Asr 3:10 PM 4:00 PM Maghrib 5:30 PM 5:33 PM Isha 6:42 PM 7:30 PM Jumah - 1:30 PM'
+  const t=parseDFW(81,text,date,1048)
+  assert.deepEqual([t.dhuhr,t.maghrib,t.jummah1],['1:30 PM','5:33 PM','1:30 PM'])
+  assert.throws(()=>parseDFW(81,text,'2026-12-26',1048))
+})
+test('Sajideen public widget separates both Friday services',()=>{
+  const text='Little Elm, Texas 6:54AM 25 December 2026 16 Rajab 1448 Sunrise 07:29 AM Next Prayer Dhuhr · 02:00 PM Updated 6:54 AM Fajr ADHAN 06:15 AM IQAMAH 06:30 AM Dhuhr ADHAN 12:28 PM IQAMAH 02:00 PM Asr ADHAN 03:09 PM IQAMAH 04:00 PM Maghrib ADHAN 05:29 PM IQAMAH 05:36 PM Isha ADHAN 06:41 PM IQAMAH 07:15 PM Jumuah Jumuah 1 12:45 PM Jumuah 2 01:45 PM'
+  const t=parseDFW(39,text,date,1049)
+  assert.deepEqual([t.dhuhr,t.jummah1,t.jummah2],['2:00 PM','12:45 PM','1:45 PM'])
+})

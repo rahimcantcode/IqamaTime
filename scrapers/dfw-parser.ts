@@ -39,9 +39,13 @@ function friday(id: number, text: string): string[] {
     38: '(?:1st|2nd|3rd) jumuah lecture: *@ salah: *@',
     47: '(?:1st|2nd|3rd) jumuah @',
     49: 'jumuah @ iqamah @',
+    53: 'jummah: *khutbah at @',
     55: 'jumuah @',
     58: 'khutbah: *@ prayer: *@',
     59: 'jumuah(?: [123])? @',
+    39: 'jumuah [123] @',
+    69: 'jumuah: *@',
+    81: 'jumah (?:next )?[^0-9]{0,8}@',
     74: 'friday-home .*?jumuah @',
     77: 'khutbah @',
   }
@@ -63,7 +67,24 @@ function checkDate(text: string, date: string) {
 }
 
 export function parseDFW(id: number, raw: string, date: string, sunset?: number): TimesOnly {
-  const text = compact(raw)
+  let text = compact(raw)
+  if(id===69) {
+    const schedule=text.split(/salaah timings/i)[1] ?? ''
+    const m=schedule.match(/Fajr: *(\d\d?:\d\d) Dhuhr: *(\d\d?:\d\d) Asr: *(\d\d?:\d\d) Maghrib: *Sunset *\+ *10 Isha: *(\d\d?:\d\d) Jumuah: *(\d\d?:\d\d) Updated: *([a-z]{3})-(\d\d?)-(20\d\d)/i)
+    if(!m || !sunset) throw Error('Maktab dated schedule unavailable')
+    const issued=Date.parse(m[6]+' '+m[7]+', '+m[8]+' 12:00 UTC')
+    const age=Date.parse(date+'T12:00Z')-issued
+    if(!Number.isFinite(age) || age<0 || age>45*86400000) throw Error('Maktab schedule needs review')
+    text='Fajr '+m[1]+' AM Dhuhr '+m[2]+' PM Asr '+m[3]+' PM Maghrib '+plus(sunset+10)+' Isha '+m[4]+' PM Jumuah: '+m[5]+' PM'
+  }
+  if(id===81 || id===39) {
+    const start=text.search(id===81 ? /prayer azan iqamah/i : /sunrise \d/i)
+    if(start<0) throw Error('Daily table missing')
+    const dateText=text.slice(Math.max(0,start-205),start)
+    if(!/20\d\d/.test(dateText)) throw Error('Calendar date missing')
+    checkDate(dateText,date)
+    text=text.slice(start).replace(/ NEXT /ig,' ')
+  }
   let block = text
   if([11,18,31,59].includes(id)) checkDate(text.slice(0,230),date)
   if ([1,8,12,17,18,25,47,59,77].includes(id)) {
@@ -104,7 +125,7 @@ export function parseDFW(id: number, raw: string, date: string, sunset?: number)
       let found: string | undefined
       if([2,3,5,6,7].includes(id)) {
         found = block.match(rx(key+' @'))?.[1]
-      } else if ([1,10,27,77].includes(id)) {
+      } else if ([1,10,27,39,77].includes(id)) {
         const match=block.match(rx(key+'(?: ?[,|]? ?(?:next prayer|next|now))? (?:starts|adhan) *(\\d{1,2}:\\d\\d(?: *[ap]m)?) *[|]? *iqamah *(\\d{1,2}:\\d\\d(?: *[ap]m)?)'))
         found=match?.[2]
         if(found && id===77 && !/[ap]m/i.test(found)) found+=key==='fajr'?' AM':' PM'
@@ -114,13 +135,22 @@ export function parseDFW(id: number, raw: string, date: string, sunset?: number)
         found = block.match(rx(key+' adhan @ @ iqamah'))?.[2]
       } else if(id===14) {
         found=block.match(rx(key+' athan @ iqama @'))?.[2]
+      } else if(id===69) {
+        found=block.match(rx(key+' @'))?.[1]
+      } else if (id===53) {
+        found = block.match(rx(key+': *iqamah (?:is )?at @'))?.[1]
+        if(key==='maghrib' && /maghrib: *iqamah 10 minutes after(?: +isha:| +sunset)/i.test(block)){
+          const dateLabel=new Date(date+'T12:00Z').toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric',timeZone:'UTC'})
+          const own=block.split('Wylie, Texas '+dateLabel)[1]?.match(rx('Fajr Dhuhr Asr Maghrib Isha Jummah @ @ @ @ @'))
+          if(own) values.maghrib=plus(mins(own[4])+10)
+        }
       } else if (id===58) {
         found = block.match(rx(key+' (?:azaan (?:@ )?)?iqamah? @'))?.[2] ?? block.match(rx(key+' (?:azaan )?iqamah? @'))?.[1]
       } else if(id===38) {
         const section=block.split(new RegExp('\\b'+key+' ','i'))[1]?.split(/dhuhr|asr |maghrib|isha|1st jumuah/i)[0]
         const fields = section?.match(time)
         if(fields?.length === (key==='maghrib'?3:4)) found=fields.at(-1)
-      } else if([8,11,17,18,25,28,30,31,35,42,47,49,55,57,59].includes(id)) {
+      } else if([8,11,17,18,25,28,30,31,35,42,47,49,55,57,59,81].includes(id)) {
         if(id===30) {
           const delay = block.match(rx(key+' @ \\+(\\d{1,2}) min'))
           if(delay && +delay[2]<=30) values[key]=plus(mins(delay[1])+Number(delay[2]))

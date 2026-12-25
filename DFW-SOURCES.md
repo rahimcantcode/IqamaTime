@@ -1,6 +1,6 @@
 # DFW prayer sources
 
-Reviewed December 25, 2026. The catalog contains 14 prior integrations, 33 new integrations, 19 sources awaiting a reliable timetable, 13 directory leads and 17 records on hold. Research candidates can overlap. A listing does not establish affiliation, public access or current operation. A configured source still needs a successful refresh for the Dallas date. Nearby uses current schedules with verified coordinates.
+Reviewed December 25, 2026. The catalog contains 14 prior integrations, 36 new integrations, 19 sources awaiting a reliable timetable, 13 directory leads and 14 records on hold. Research candidates can overlap. A listing does not establish affiliation, public access or current operation. A configured source still needs a successful refresh for the Dallas date. Nearby uses current schedules with verified coordinates.
 
 GitHub Actions schedules prayer refreshes daily at 06:17 and 10:17 UTC and on Fridays at 15:37 UTC. Starts can be delayed. The events job runs on Mondays at 12:00 UTC. Run **Review public DFW timetables** manually for screenshots, mobile checks, a dry run and a public check.
 
@@ -13,8 +13,8 @@ The one-time in-app prompt is gated by `NEXT_PUBLIC_NEARBY_PROMPT=1` at build ti
 | 100 | Islamic Center of Rowlett | Rowlett | [icrmasjid.org](https://icrmasjid.org) | Existing | Yes | Friday - Khutbah |
 | 101 | EPIC Masjid | Plano | [epicmasjid.org](https://epicmasjid.org) | Existing | Yes |  |
 | 102 | American Imams Academy | Sachse | [imamsacademy.org](https://imamsacademy.org) | Existing | Yes |  |
-| 103 | SMS Masjid of Sachse | Sachse | [sachsemasjid.org](https://sachsemasjid.org) | Existing | Yes |  |
-| 104 | Valley Ranch Islamic Center | Irving | [vric.org](https://vric.org/prayertimes) | Existing | Yes |  |
+| 103 | SMS Masjid of Sachse | Sachse | [sachsemasjid.org](https://sachsemasjid.org) | Existing | Yes | Friday - Khutbah |
+| 104 | Valley Ranch Islamic Center | Irving | [vric.org](https://vric.org/prayertimes) | Existing | Yes | Friday - Khutbah |
 | 105 | Qalam Masjid | Carrollton | [qalamcampus.org](https://qalamcampus.org) | Existing | Yes |  |
 | 106 | Islamic Association of Collin County | Plano | [planomasjid.org](https://planomasjid.org) | Existing | Yes |  |
 | 107 | Masjid Yaseen | Garland | [masjidyaseen.org](https://masjidyaseen.org) | Existing | Yes |  |
@@ -63,7 +63,7 @@ The one-time in-app prompt is gated by `NEXT_PUBLIC_NEARBY_PROMPT=1` at build ti
 | 36 | Masjid Salahadeen | Plano | [masjidsalahadeen.org](https://masjidsalahadeen.org/) [Link 2](https://masjidsalahadeen.org/contact-us/) | Pending | Pending | Current schedule unconfirmed. |
 | 37 | Anna Islamic Center | Anna | [aicmasjid.org](https://aicmasjid.org/) | Pending | Pending | Iqamah explicitly unavailable. |
 | 38 | Imaan Masjid | Melissa | [imaanmasjid.org](https://imaanmasjid.org/) | Integrated | Yes | Friday - Salah |
-| 39 | Masjid-e-Sajideen | Frisco | [www.masjidesajideen.org](https://www.masjidesajideen.org/) | Hold | Pending | Verify identity, eligibility and access. |
+| 39 | Masjid-e-Sajideen | Frisco | [Website](https://www.masjidesajideen.org/) [Timetable](https://www.masjidesajideen.org/prayer-display.html) | Hold | Pending | Schedule reviewed. Affiliation unconfirmed. |
 | 40 | Sufaraa Center, Prosper | Prosper | [sufaraacenter.org](https://sufaraacenter.org/) | Hold | Pending | Verify identity, eligibility and access. |
 | 41 | Sufaraa Center, McKinney | McKinney | [sufaraacenter.org](https://sufaraacenter.org/) | Hold | Pending | Verify identity, eligibility and access. |
 | 42 | Makkah Masjid | Garland | [Website](https://makkahmasjid.net/) [Map](https://prayersconnect.com/mosques/95149-makkah-masjid-garland-texas-united-states) | Integrated | Yes | Check the two times printed together on the website before traveling. The first is identified as khutbah. |
@@ -77,7 +77,7 @@ The one-time in-app prompt is gated by `NEXT_PUBLIC_NEARBY_PROMPT=1` at build ti
 | 50 | Masjid Faizan-e-Madinah | Wylie | [prayersconnect.com](https://prayersconnect.com/mosques/32499-masjid-faizan-e-madinah-plano-plano-texas-united-states) | Directory | Pending | Needs a primary source. |
 | 51 | Islamic Center of Forney | Forney | [icfmasjid.org](https://icfmasjid.org/) [Link 2](https://icfmasjid.org/contact-us/) [Link 3](https://openbaab.com/masjid/fic) | Pending | Pending | Blocked or timed out. |
 | 52 | Rockwall Masjid | Rockwall | [rockwallmasjid.org](https://rockwallmasjid.org/) [Link 2](https://rockwallmasjid.org/about-us/) | Hold | Pending | Verify identity, eligibility and access. |
-| 53 | Bosniaks Islamic Center DFW | Wylie | [www.bic-dfw.com](https://www.bic-dfw.com/) [Link 2](https://izbsa.com/dzemati/bosniak-islamic-center-dfw/) | Hold | Pending | Verify identity, eligibility and access. |
+| 53 | Bosniaks Islamic Center DFW | Wylie | [Schedule](https://www.bic-dfw.com/prayer-schedule) [Contact](https://www.bic-dfw.com/contact) [Affiliation](https://izbsa.com/dzemati/bosniak-islamic-center-dfw/) [Bylaws](https://www.icbmn.org/main/wp-content/uploads/2016/11/StatutICNABBYLAWSOFICNAB3.pdf#page=2) [Map](https://masjidsinusa.com/mosques-in/wylie-texas/bosniaks-islamic-center-dallas-fort-worth-bic/) | Integrated | Yes | Khutbah. Maghrib uses the 10-minute offset from the dated Wylie widget. The khutbah is explicitly labeled on the right. |
 | 54 | Al-Hameed Musallah | Garland | [al-hameed.org](https://al-hameed.org/contact/) [Link 2](https://masjidyaseen.org/contact/) | Hold | Pending | Verify identity, eligibility and access. |
 | 55 | Masjid Al-Islam | Dallas | [masjidalislam.org](https://masjidalislam.org/) [Link 2](https://masjidalislam.org/history) | Integrated | Yes | Beacon of Light, 2625 S Cesar Chavez Blvd, Dallas, TX |
 | 56 | Barkaat-Ul-Quran Islamic Center | Irving | [www.barkaatulquran.org](https://www.barkaatulquran.org/) [Link 2](https://www.barkaatulquran.org/about/) [Link 3](https://www.barkaatulquran.org/contact-us/) | Pending | Pending | Browser challenge. |
@@ -93,7 +93,7 @@ The one-time in-app prompt is gated by `NEXT_PUBLIC_NEARBY_PROMPT=1` at build ti
 | 66 | Pleasant Grove Islamic Center | Dallas | [www.zabihah.com](https://www.zabihah.com/mosques/134851dc-776a-11ef-95ae-6045bdeb9f57/pleasant-grove-islamic-center-dallas-tx) [Link 2](https://openbaab.com/masjid/pleasant-grove-islamic-center) | Directory | Pending | Needs a primary source. |
 | 67 | Masjid Taqullah | Dallas | [www.zabihah.com](https://www.zabihah.com/mosques/13358151-776a-11ef-95ae-6045bdeb9f57/masjid-taqullah-dallas-tx) [Link 2](https://openbaab.com/masjid/masjid-taqullah) | Directory | Pending | Needs a primary source. |
 | 68 | Nigerian Muslim Association of DFW | Irving | [www.zabihah.com](https://www.zabihah.com/mosques/137a8dc3-776a-11ef-95ae-6045bdeb9f57/nigerian-muslim-association-of-dfw-irving-tx) [Link 2](https://openbaab.com/masjid/nigerian-muslim-association-of-dfw) | Directory | Pending | Needs a primary source. |
-| 69 | Maktab Foundation | Irving | [www.iqamah.live](https://www.iqamah.live/masjid/413-maktab-foundation) | Hold | Pending | Verify identity, eligibility and access. |
+| 69 | Maktab Foundation | Irving | [Timetable](https://www.maktabfoundation.org/) [Directory](https://prayersconnect.com/mosques/84050089-maktab-foundation-irving-texas-united-states) [Map](https://mosqueopedia.com/mosque/maktab-foundation-irving) | Integrated | Yes | Service. Maghrib is sunset plus 10 minutes. Require a dated schedule. |
 | 70 | Texas King Musalla | Irving | [prayersconnect.com](https://prayersconnect.com/mosques/94312-mosque-inside-texas-king-restaurant-meat-irving-texas) | Hold | Pending | Verify identity, eligibility and access. |
 | 71 | Al Noor Islamic Center (Annoor Center) | Irving | [www.zabihah.com](https://www.zabihah.com/mosques/1391f3af-776a-11ef-95ae-6045bdeb9f57/al-noor-islamic-center-irving-tx) | Hold | Pending | Verify identity, eligibility and access. |
 | 72 | ICNA Center | Richardson | [prayersconnect.com](https://prayersconnect.com/mosques/84049646-icna-center-richardson-texas-united-states) | Hold | Pending | Verify identity, eligibility and access. |
@@ -105,4 +105,4 @@ The one-time in-app prompt is gated by `NEXT_PUBLIC_NEARBY_PROMPT=1` at build ti
 | 78 | Islamic Association of DeSoto | DeSoto | [www.zabihah.com](https://www.zabihah.com/mosques/137f343d-776a-11ef-95ae-6045bdeb9f57/islamic-association-of-desoto-desoto-tx) | Directory | Pending | Needs a primary source. |
 | 79 | Dar Al-Arqam Masjid | Glenn Heights | [prayersconnect.com](https://prayersconnect.com/mosques/84065368-dar-al-arqam-masjid-glenn-heights-texas-united-states) | Directory | Pending | Needs a primary source. |
 | 80 | Bosnian American Islamic and Cultural Center | Grand Prairie | [izbsa.com](https://izbsa.com/dzemati/bosnian-american-islamic-cultural-center-of-north-texas/) | Hold | Pending | Verify identity, eligibility and access. |
-| 81 | Dallas Islamic Foundation | Duncanville | [dallasmasjid.org](https://dallasmasjid.org/prayer) [Link 2](https://dallasmasjid.org/plan-your-visit) | Hold | Pending | Verify identity, eligibility and access. |
+| 81 | Dallas Islamic Foundation | Duncanville | [Timetable](https://dallasmasjid.org/prayer) [Directory](https://muslimans.com/mosque/dallas-islamic-foundation-duncanville) [Map](https://noormap.com/m/dallas-islamic-foundation-duncanville-tx) | Integrated | Yes | Salah. Use the iqamah column, including Friday. |

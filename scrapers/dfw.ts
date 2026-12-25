@@ -35,6 +35,16 @@ async function readSchedule(page: Page, s: Source) {
   }
   const res = await page.goto(s.widget ?? s.url, {waitUntil:'domcontentloaded', timeout:32000})
   if(!res?.ok()) throw Error('Prayer page HTTP '+res?.status())
+  if(s.adapter==='bic') {
+    await page.waitForTimeout(4500)
+    const labels=await page.locator('body').innerText()
+    for(const frame of page.frames()){
+      if(frame===page.mainFrame()) continue
+      const t=await frame.locator('body').innerText({timeout:1400}).catch(()=>'')
+      if(t.includes('Wylie, Texas') && /maghrib/i.test(t)) return labels+' '+t
+    }
+    throw Error('Wylie prayer widget did not load')
+  }
   if(s.adapter==='faithful') {
     await page.waitForFunction(()=>{
       const t=document.body.innerText
@@ -91,7 +101,7 @@ async function readWithRetry(page: Page, source: Source) {
     return await readSchedule(page,source)
   } catch (error) {
     // Retry one transient network failure. Respect explicit access and rate limits.
-    if (!(error instanceof Error) || !/Timeout|net::ERR_(?:CONNECTION_RESET|TIMED_OUT|NETWORK_CHANGED)|Prayer page HTTP 50[234]/.test(error.message)) throw error
+    if (!(error instanceof Error) || !/widget did not load|Timeout|net::ERR_(?:CONNECTION_RESET|TIMED_OUT|NETWORK_CHANGED)|Prayer page HTTP 50[234]/.test(error.message)) throw error
     console.warn('Retrying schedule after transient error', source.name)
     await page.waitForTimeout(3000)
     return readSchedule(page,source)
@@ -139,7 +149,12 @@ async function runOne(browser: Browser, s: Source) {
         times=s.adapter==='poster' ? posterTimes(s.id,date,sunset) : parseDFW(s.id,html,date,sunset)
         break
       } catch(error) {
-        if(attempt || ['mohid','athan','rawdah','unity-gp','poster','aubrey'].includes(s.adapter)) {
+        if(attempt===1 && /Incomplete prayer schedule/.test(String(error)) && !['mohid','bic','athan','rawdah','unity-gp','poster','aubrey'].includes(s.adapter)) {
+          await page.waitForTimeout(4000)
+          await readSchedule(page,s)
+          continue
+        }
+        if(attempt || ['mohid','bic','athan','rawdah','unity-gp','poster','aubrey'].includes(s.adapter)) {
           throw error
         }
         await page.waitForTimeout(2300)
