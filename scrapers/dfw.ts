@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+import { posterTimes } from './poster-times'
 import type { Browser, Page } from 'playwright'
 import { launchBrowser } from './browser'
 import { parseDFW } from './dfw-parser'
@@ -27,6 +29,16 @@ async function localSunset(s: Source, date: string) {
 async function readSchedule(page: Page, s: Source) {
   const res = await page.goto(s.widget ?? s.url, {waitUntil:'domcontentloaded', timeout:32000})
   if(!res?.ok()) throw Error('Prayer page HTTP '+res?.status())
+  if (s.adapter==='poster') {
+    await page.waitForTimeout(4300)
+    for(const img of await page.locator('img').all()){
+      const box=await img.boundingBox()
+      if(!box || box.width<480 || box.height<310 || box.width>780) continue
+      const buf=await img.screenshot({type:'png',timeout:5000})
+      if(createHash('sha256').update(buf).digest('hex')===s.imageHash) return 'reviewed'
+    }
+    throw Error('Timetable image missing or changed. Needs a new visual review.')
+  }
   if (s.adapter==='mohid') {
     const daily = await page.locator('#daily').innerText({timeout:5000})
     const fri = await page.locator('#jummah').textContent({timeout:5000})
@@ -47,7 +59,7 @@ async function readSchedule(page: Page, s: Source) {
   }
   await page.getByText(/fajr|fajar/i).first().waitFor({state:'attached',timeout:9500}).catch(()=>{})
   await page.waitForFunction(()=>/isha/i.test(document.body.innerText) && /\d:\d\d/.test(document.body.innerText),undefined,{timeout:6500}).catch(()=>{})
-  if ([10,11,28,30,38,49,74].includes(s.id)) await page.waitForTimeout(2600)
+  if ([10,11,28,30,31,38,49,57,74].includes(s.id)) await page.waitForTimeout(2600)
   if(s.id===49) return page.locator('body').evaluate(body=>{
     const copy = body.cloneNode(true) as HTMLElement
     copy.querySelectorAll('script,style,svg,noscript').forEach(el=>el.remove())
@@ -57,6 +69,11 @@ async function readSchedule(page: Page, s: Source) {
     return parts.join(' ')
   })
   const text = await page.locator('body').innerText({timeout:5000})
+  if(s.id===31) {
+    const fri = await page.goto(s.url,{waitUntil:'domcontentloaded',timeout:23000})
+    if(!fri?.ok()) throw Error('Aubrey Friday page unavailable')
+    return text+' '+await page.locator('body').innerText({timeout:3500})
+  }
   if(s.id===74) {
     await page.goto(s.also![0],{waitUntil:'domcontentloaded',timeout:20000})
     return text+' friday-home '+(await page.locator('body').innerText({timeout:3500})).slice(0,450)
@@ -71,16 +88,16 @@ async function runOne(browser: Browser, s: Source) {
   try {
     const [text,sunset]=await Promise.all([
       readSchedule(page,s),
-      [2,3,5,6,7,17,35,55,58,77].includes(s.id) ? localSunset(s,date).catch(()=>undefined) : undefined,
+      localSunset(s,date).catch(()=>undefined),
     ])
     let times
     for (let attempt=0; ; attempt++) {
       try {
         const html=attempt===0 ? text : await page.locator('body').innerText({timeout:3000})
-        times=parseDFW(s.id,html,date,sunset)
+        times=s.adapter==='poster' ? posterTimes(s.id,date,sunset) : parseDFW(s.id,html,date,sunset)
         break
       } catch(error) {
-        if(attempt || ['mohid','athan','rawdah','unity-gp'].includes(s.adapter)) {
+        if(attempt || ['mohid','athan','rawdah','unity-gp','poster','aubrey'].includes(s.adapter)) {
           throw error
         }
         await page.waitForTimeout(2300)

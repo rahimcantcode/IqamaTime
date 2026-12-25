@@ -1,4 +1,5 @@
-import { previousDate } from './dallas-date'
+import { parseTime } from './prayer-utils'
+import { dallasDate, dallasMinutes, previousDate } from './dallas-date'
 import type { PrayerTimes } from '../types'
 
 export function nextFriday(date: string) {
@@ -16,4 +17,26 @@ export function mergeTimes(rows: PrayerTimes[], id: string, today: string): Pray
     .sort((a,b) => b.date.localeCompare(a.date))[0]
   return { ...current, jummah1: friday?.jummah1 ?? null, jummah2: friday?.jummah2 ?? null,
     jummah3: friday?.jummah3 ?? null, friday_date: friday?.date }
+}
+
+// The next advertised service can be a second or third sitting at another masjid.
+export function upcomingFridayService(rows: {prayer_times: PrayerTimes | null}[], now: Date) {
+  const today = dallasDate(now)
+  if (nextFriday(today) !== today) return null
+  const minute = dallasMinutes(now)
+  let earliest = Infinity
+  let result: string | null = null
+  for (const {prayer_times:t} of rows) {
+    if (!t || t.date !== today) continue
+    for (const raw of [t.jummah1, t.jummah2, t.jummah3]) {
+      const parts = raw && parseTime(raw)
+      if (!parts) continue
+      const value = parts[0] * 60 + parts[1]
+      if (value >= minute && value < earliest) {
+        earliest = value
+        result = raw
+      }
+    }
+  }
+  return result
 }

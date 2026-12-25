@@ -19,7 +19,7 @@ function friday(id: number, text: string): string[] {
   // When both are published, use the salah time. Never count the khutbah as another service.
   const patterns: Record<number,string> = {
     0: 'jumm[a-z]* (?:time )?-?iqamah?: *@|khutbah: *@ +-?iqamah?: *@',
-    1: 'jumuah [123] khutbah @ salah @',
+    1: 'jumuah [123](?: ,? ?next prayer)? khutbah @ salah @',
     8: '(?:1st|2nd|3rd) jumuah @ @',
     10: '(?:first|second|third) service @',
     11: 'jumuah(?: [123])? @',
@@ -32,6 +32,8 @@ function friday(id: number, text: string): string[] {
     27: 'jumuah [123] (?:khutbah ){1,2}@ iqamah @',
     28: 'jummah(?: [123])? @ @',
     30: 'jumuah @',
+    31: 'khutbah: *@ salah: *@',
+    57: 'jummah(?: [123])? @ @',
     42: 'jumuah khutba @',
     35: '(?:first|second|third) khutbah @',
     38: '(?:1st|2nd|3rd) jumuah lecture: *@ salah: *@',
@@ -63,7 +65,7 @@ function checkDate(text: string, date: string) {
 export function parseDFW(id: number, raw: string, date: string, sunset?: number): TimesOnly {
   const text = compact(raw)
   let block = text
-  if([11,18,59].includes(id)) checkDate(text.slice(0,230),date)
+  if([11,18,31,59].includes(id)) checkDate(text.slice(0,230),date)
   if ([1,8,12,17,18,25,47,59,77].includes(id)) {
     const section = text.match(/(?:PRAYER TIMINGS|Daily Prayer Timings|Today.s? Prayer Times|Today This Week|Salah Athan Iqamah|Prayer Times 1\d Rajab)[\s\S]{0,650}/i)
     if(section) checkDate(section[0],date)
@@ -118,7 +120,7 @@ export function parseDFW(id: number, raw: string, date: string, sunset?: number)
         const section=block.split(new RegExp('\\b'+key+' ','i'))[1]?.split(/dhuhr|asr |maghrib|isha|1st jumuah/i)[0]
         const fields = section?.match(time)
         if(fields?.length === (key==='maghrib'?3:4)) found=fields.at(-1)
-      } else if([8,11,17,18,25,28,30,35,42,47,49,55,59].includes(id)) {
+      } else if([8,11,17,18,25,28,30,31,35,42,47,49,55,57,59].includes(id)) {
         if(id===30) {
           const delay = block.match(rx(key+' @ \\+(\\d{1,2}) min'))
           if(delay && +delay[2]<=30) values[key]=plus(mins(delay[1])+Number(delay[2]))

@@ -188,7 +188,7 @@ export default function PrayerFocusRail({ cards, initialIndex }: Props) {
                         className="text-[0.65rem] font-semibold uppercase tracking-[0.18em]"
                         style={{ color: 'var(--text-muted)' }}
                       >
-                        Adhan Time
+                        {c.prayer.key === 'jummah' ? 'Next service' : 'Adhan Time'}
                       </p>
                       <p
                         className="rounded-full px-3 py-1 text-sm font-bold tracking-[0.10em]"
@@ -237,7 +237,7 @@ export default function PrayerFocusRail({ cards, initialIndex }: Props) {
                         className="text-[0.65rem] font-semibold uppercase tracking-[0.18em]"
                         style={{ color: 'var(--text-muted)' }}
                       >
-                        Adhan Time
+                        {c.prayer.key === 'jummah' ? 'Next service' : 'Adhan Time'}
                       </p>
                       <p
                         className="rounded-full px-3 py-1 text-sm font-bold tracking-[0.10em]"
@@ -304,15 +304,17 @@ export default function PrayerFocusRail({ cards, initialIndex }: Props) {
 
       {/* ── COUNTDOWN / STATUS ────────────────────────────── */}
       <div className="mx-6 mt-2 flex flex-col items-center gap-1.5 rounded-[1.35rem] px-4 py-5 iphone-panel">
-        {!allIqamaPast && !adhanPast && (
+        {!allIqamaPast && !adhanPast && card.adhanTime && (
           <p
             className="text-[0.65rem] font-semibold uppercase tracking-[0.18em]"
             style={{ color: 'var(--text-muted)' }}
           >
-            Until Adhan
+            {card.prayer.key === 'jummah' ? 'Until next listed service' : 'Until Adhan'}
           </p>
         )}
-        {allIqamaPast ? (
+        {!card.adhanTime && !allIqamaPast ? (
+          <p className="text-sm">Check individual masjid times below</p>
+        ) : allIqamaPast ? (
           <p
             className="text-sm font-semibold tracking-[0.18em] uppercase"
             style={{ color: 'var(--text-muted)' }}
@@ -326,7 +328,7 @@ export default function PrayerFocusRail({ cards, initialIndex }: Props) {
               style={{ background: accent }}
             />
             <p className="text-base font-semibold" style={{ color: 'var(--text-secondary)' }}>
-              Adhan Called
+              {card.prayer.key === 'jummah' ? 'Service started' : 'Adhan Called'}
             </p>
           </div>
         ) : (
