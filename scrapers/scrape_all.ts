@@ -26,6 +26,7 @@ import { scrapeAllen  } from './allen'
 import { scrapeMIA    } from './mia'
 import { scrapeFrisco } from './frisco'
 import { runDFW } from './dfw'
+import { transientSourceFailure, retrySelection, type RefreshResult } from './retry'
 import { logger } from './logger'
 
 interface ScraperDef {
@@ -57,22 +58,24 @@ async function sleep(ms: number) {
   return new Promise(resolve => setTimeout(resolve, ms))
 }
 
-async function runWithRetry(scraper: ScraperDef): Promise<'success' | 'failed'> {
-  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+async function runWithRetry(scraper: ScraperDef, max = MAX_RETRIES): Promise<RefreshResult> {
+  for (let attempt = 1; attempt <= max; attempt++) {
     try {
       await scraper.fn()
-      return 'success'
+      return {name:scraper.name,status:'success'}
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
-      if (attempt < MAX_RETRIES) {
+      const temporary=transientSourceFailure(err)
+      if (attempt < max && temporary) {
         logger.warn(scraper.name, `Attempt ${attempt} failed (${msg}). Retrying in ${RETRY_DELAY_MS}ms...`)
         await sleep(RETRY_DELAY_MS)
       } else {
-        logger.error(scraper.name, `All ${MAX_RETRIES} attempts failed: ${msg}`)
+        logger.error(scraper.name, `Attempt ${attempt} failed: ${msg}`)
+        return {name:scraper.name,status:'failed',retryKey:temporary ? scraper.name : undefined}
       }
     }
   }
-  return 'failed'
+  return {name:scraper.name,status:'failed'}
 }
 
 async function runAll() {
@@ -81,7 +84,7 @@ async function runAll() {
   console.log(`  IqamaTime Scraper — ${new Date().toLocaleString('en-US', { timeZone: 'America/Chicago' })}`)
   console.log(`${'─'.repeat(60)}\n`)
 
-  const results: { name: string; status: 'success' | 'failed' }[] = []
+  const results: RefreshResult[] = []
 
   // Run scrapers concurrently (light ones) but rate-limit heavy ones
   const selected = SCRAPERS.filter(s => !process.env.SCRAPE_ONLY || process.env.SCRAPE_ONLY.split(',').includes(s.name))
@@ -90,16 +93,29 @@ async function runAll() {
 
   // Light scrapers: run concurrently
   const lightResults = await Promise.all(
-    lightScrapers.map(async s => ({ name: s.name, status: await runWithRetry(s) }))
+    lightScrapers.map(s => runWithRetry(s))
   )
   results.push(...lightResults)
 
   // Heavy scrapers (Playwright): run sequentially to avoid resource contention
   for (const s of heavyScrapers) {
-    results.push({ name: s.name, status: await runWithRetry(s) })
+    results.push(await runWithRetry(s))
   }
 
   results.push(...await runDFW())
+  const retry = retrySelection(results)
+  if (retry.length && process.env.SCRAPE_RETRY_TRANSIENT === '1') {
+    console.log('Retrying temporary failures after 45 seconds:', retry.join(', '))
+    await sleep(45000)
+    const retried: RefreshResult[] = []
+    for (const s of selected.filter(s=>retry.includes(s.name))) retried.push(await runWithRetry(s,1))
+    const dfw = retry.filter(key=>/^DFW\d+$/.test(key))
+    if (dfw.length) retried.push(...await runDFW(dfw))
+    for(const item of retried){
+      const index=results.findIndex(row=>row.name===item.name && row.status==='failed')
+      if(index>=0) results[index]=item
+    }
+  }
   const duration = ((Date.now() - totalStart) / 1000).toFixed(1)
   const success  = results.filter(r => r.status === 'success').length
   const failed   = results.filter(r => r.status === 'failed').length

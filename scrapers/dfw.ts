@@ -1,3 +1,4 @@
+import { transientSourceFailure, type RefreshResult } from './retry'
 import { wylieCalendar, wylieHomepage } from './wylie-calendar'
 import { createHash } from 'node:crypto'
 import { posterTimes } from './poster-times'
@@ -173,9 +174,9 @@ async function runOne(browser: Browser, s: Source) {
   } finally { await page.close().catch(()=>{}) }
 }
 
-export async function runDFW() {
-  const queue=integrations.filter(s=>!process.env.SCRAPE_ONLY || process.env.SCRAPE_ONLY.split(',').includes('DFW'+s.id))
-  const results: {name:string,status:'failed'|'success'}[]=[]
+export async function runDFW(only=process.env.SCRAPE_ONLY?.split(',')) {
+  const queue=integrations.filter(s=>!only || only.includes('DFW'+s.id))
+  const results: RefreshResult[]=[]
   if(!queue.length) return results
   const browser=await launchBrowser()
   async function worker() {
@@ -184,8 +185,8 @@ export async function runDFW() {
       try {
         await runOne(browser,source)
         results.push({name:source.name,status:'success'})
-      } catch {
-        results.push({name:source.name,status:'failed'})
+      } catch (error) {
+        results.push({name:source.name,status:'failed',retryKey:transientSourceFailure(error) ? 'DFW'+source.id : undefined})
       }
     }
   }
