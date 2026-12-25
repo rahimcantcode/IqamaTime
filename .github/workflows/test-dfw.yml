@@ -1,0 +1,25 @@
+name: Read-only DFW source validation
+on:
+  push:
+    branches: [dfw-refresh-validation-dec25]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install chromium --only-shell
+      - run: npm run scrape
+        env:
+          SCRAPE_DRY_RUN: '1'
+          SCRAPE_ONLY: DFW13,DFW20,DFW39,DFW40,DFW41,DFW44,DFW50,DFW61,DFW73
+          TZ: America/Chicago
