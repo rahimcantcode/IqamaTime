@@ -1,0 +1,39 @@
+name: Compare Al Ansar’s published times with the live dashboard
+on:
+  push:
+    branches: [iqama-live-check-20261225]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install chromium --only-shell
+      - name: Recheck only Al Ansar without database credentials
+        env:
+          SCRAPE_ONLY: DFW59
+          SCRAPE_DRY_RUN: '1'
+          TZ: America/Chicago
+        run: |
+          set -euo pipefail
+          npm run scrape | tee "$RUNNER_TEMP/source.log"
+          python3 - <<'PY'
+          import json, os, urllib.request
+          with open(os.environ['RUNNER_TEMP']+'/source.log') as f:
+              [row]=[json.loads(line[14:]) for line in f if line.startswith('SCRAPE_RESULT ')]
+          assert row['masjidName']=='Al Ansar Society'
+          with urllib.request.urlopen('https://iqamatime-v2.vercel.app/api/prayers',timeout=20) as response:
+              [live]=[m['prayer_times'] for m in json.load(response) if m['name']==row['masjidName']]
+          for key in ['date','fajr','dhuhr','asr','maghrib','isha','jummah1','jummah2','jummah3']:
+              assert live[key]==row[key],key
+          print('ALL AL ANSAR TIMES MATCH PRODUCTION')
+          PY
