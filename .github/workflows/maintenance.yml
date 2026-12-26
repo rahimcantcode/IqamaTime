@@ -1,0 +1,40 @@
+name: Daily maintenance
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 0 * * *'
+      timezone: 'America/Chicago'
+    - cron: '0 7,15,22 * * *'
+      timezone: 'America/Chicago'
+    - cron: '45 19 * * 4'
+      timezone: 'America/Chicago'
+    - cron: '0 8 * * 5'
+      timezone: 'America/Chicago'
+    - cron: '30 10 * * 5'
+      timezone: 'America/Chicago'
+  push:
+    branches: [main]
+    paths: ['scripts/health.ts', 'scripts/inspect.ts', '.github/workflows/maintenance.yml']
+permissions:
+  contents: read
+concurrency:
+  group: daily-review
+  cancel-in-progress: false
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Compare current schedules, previous day, events and deadlines
+        run: node --import tsx scripts/inspect.ts
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

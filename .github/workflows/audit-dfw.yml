@@ -1,5 +1,11 @@
 name: Review public DFW timetables
 on:
+  schedule:
+    - cron: '17 6 * * 1'
+      timezone: 'America/Chicago'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/audit-dfw.yml', 'scripts/mobile-review.mjs']
   workflow_dispatch:
 permissions:
   contents: read
@@ -45,7 +51,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: npx playwright install chromium --only-shell
+      - run: npx playwright install chromium webkit --with-deps
       - run: npm run build
         env:
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:4567
@@ -56,3 +62,10 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:4567
           NEXT_PUBLIC_SUPABASE_ANON_KEY: fixture
           NEXT_PUBLIC_NEARBY_PROMPT: '1'
+
+      - run: node scripts/mobile-review.mjs
+        if: always()
+      - run: npm run check
+        if: always()
+      - run: npm audit --omit=dev --audit-level=high
+        if: always()

@@ -5,8 +5,14 @@ on:
     branches: [main]
     paths: ['scrapers/**', 'data/dfw*.json', 'package.json', 'package-lock.json', '.github/workflows/mosque-prayers.yml']
   schedule:
-    - cron: '17 6,10 * * *'   # After Dallas midnight and again before Fajr
-    - cron: '37 15 * * 5'   # Friday morning service update
+    - cron: '12 0,3 * * *'
+      timezone: 'America/Chicago'
+    - cron: '15 19 * * 4'
+      timezone: 'America/Chicago'
+    - cron: '40 7 * * 5'
+      timezone: 'America/Chicago'
+    - cron: '10 10 * * 5'
+      timezone: 'America/Chicago'
   workflow_dispatch:         # allow manual run from GitHub Actions tab
 
 permissions:
@@ -48,3 +54,7 @@ jobs:
       - name: Verify public v2 page and Dallas date
         if: always()
         run: node scripts/check-live.mjs
+
+      - name: Check complete roster and service warnings
+        if: always()
+        run: node --import tsx scripts/inspect.ts

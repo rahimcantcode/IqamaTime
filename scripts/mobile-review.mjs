@@ -1,0 +1,65 @@
+import { chromium, webkit, devices } from 'playwright'
+import assert from 'node:assert/strict'
+const site='https://iqamatime-v2.vercel.app'
+for(const [engine,device] of [[chromium,'Pixel 7'],[webkit,'iPhone 13']]){
+  const browser=await engine.launch()
+  try {
+    const page=await browser.newPage({...devices[device],timezoneId:'America/Chicago',serviceWorkers:'block'})
+    page.setDefaultTimeout(15000)
+    const errors=[]
+    const broken=new Set()
+    page.on('pageerror',e=>errors.push(e.name))
+    page.on('response',r=>{if(r.request().resourceType()==='image' && r.status()>=400)broken.add(r.url())})
+    await page.addInitScript(()=>localStorage.setItem('iqamatime:first-visit-guide-complete','true'))
+    // No contacts with real accounts. Stub only the RPCs in this disposable context.
+    const writes=[]
+    await page.route('**/rest/v1/rpc/**',async route=>{
+      const call=route.request().url().split('/').at(-1)
+      const headers={'access-control-allow-origin':'*','access-control-allow-methods':'POST, OPTIONS',
+        'access-control-allow-headers':'*'}
+      if(route.request().method()==='OPTIONS')return route.fulfill({headers,status:204})
+      let result=[]
+      if(call==='login_app_user')result=[{user_id:'demo',username:'fixture_user',session_token:'isolated'}]
+      if(call==='get_private_user_settings')result=[{selected_masjid_ids:[]}]
+      if(call==='save_private_prayer_checkin_v2')writes.push(call)
+      await route.fulfill({headers,json:result})
+    })
+    async function visit(path) {
+      const r=await page.goto(site+path,{waitUntil:'domcontentloaded'})
+      assert.ok(r.ok(),path+' '+r.status())
+      await page.locator('main').first().waitFor()
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),device+' overflow at '+path)
+    }
+    await visit('/')
+    await page.locator('summary').filter({hasText:/Jumu/}).first().waitFor()
+    await visit('/dhikr/post-salah')
+    await page.locator('[dir=rtl]').first().waitFor()
+    assert.match(await page.locator('[dir=rtl]').first().innerText(),/[\u0600-\u06ff]/)
+    const counter=page.getByRole('button',{name:/^Increment .* count/}).first()
+    await counter.click()
+    await page.getByRole('button',{name:/counter, 1 of /}).first().waitFor({state:'attached'})
+    await visit('/updates')
+    const cards=page.locator('article')
+    await cards.first().waitFor()
+    assert.equal(await page.getByRole('alert').filter({hasText:/could not be loaded/}).count(),0)
+    const listings=await cards.allTextContents()
+    if(new Set(listings).size!==listings.length)console.warn('::warning::Review duplicate event cards')
+    for(const image of (await page.locator('article img').all()).slice(0,8)){
+      await image.scrollIntoViewIfNeeded({timeout:1500}).catch(()=>{})
+      if(!await image.evaluate(el=>el.decode().then(()=>true,()=>false)).catch(()=>false)) broken.add('decode')
+    }
+    if(broken.size)console.warn('::warning::Check Updates flyer downloads on '+device+' ('+broken.size+' failures)')
+    await visit('/progress')
+    await page.getByRole('button',{name:'Log in or create profile'}).click()
+    await page.getByLabel('Username',{exact:true}).fill('fixture_user')
+    await page.getByLabel('Private PIN',{exact:true}).fill('1234')
+    await page.locator('form button[type=submit]').click()
+    await page.getByText('@fixture_user',{exact:true}).waitFor()
+    await page.getByRole('button',{name:/Edit today/}).click()
+    await page.getByRole('button',{name:/Fajr/}).first().click()
+    await page.getByText('1/5',{exact:true}).first().waitFor()
+    assert.ok(writes.length>0)
+    assert.deepEqual(errors,[])
+    console.log('MOBILE_OK',device,listings.length,'cards, Arabic, counter, login and progress UI')
+  } finally { await browser.close() }
+}
