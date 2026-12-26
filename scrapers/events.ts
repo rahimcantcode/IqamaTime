@@ -14,14 +14,18 @@ export const EVENT_SOURCES: EventSource[] = [
 ]
 
 // Retry only the failed read, never a database write or a rejected timetable.
-export async function readEventPage(url: string, read: (url: string) => Promise<string>, pause = 2000) {
-  try {
-    return await read(url)
-  } catch (err) {
-    if (!transientSourceFailure(err)) throw err
-    await new Promise(resolve => setTimeout(resolve,pause))
-    return read(url)
+export async function readEventPage(url: string, read: (url: string) => Promise<string>, pause = 2000,
+  delayed: number | null = process.env.SCRAPE_RETRY_TRANSIENT === '1' ? 30000 : null) {
+  const pauses = delayed === null ? [pause] : [pause, delayed]
+  for (const wait of pauses) {
+    try {
+      return await read(url)
+    } catch (err) {
+      if (!transientSourceFailure(err)) throw err
+      await new Promise(resolve => setTimeout(resolve, wait))
+    }
   }
+  return read(url)
 }
 
 export async function fetchEventPage(url: string): Promise<string> {

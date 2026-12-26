@@ -50,8 +50,24 @@ The daily schedules refresh at 12:12 AM and 3:12 AM Dallas time. Additional
 refreshes run Thursday at 7:15 PM and Friday at 7:40 AM and 10:10 AM.
 At 4:47 AM Dallas time a separate check can retry missing schedules. It
 leaves current rows alone and stops if the public roster is inconsistent.
-Events refresh Mondays at 12:00 UTC. A weekly review runs Monday at 6:17 AM
-Dallas time. These are scheduled starts and jobs can run late.
+Events refresh Mondays at 12:07 UTC. A weekly review runs Monday at 6:17 AM
+Dallas time. The private backup is due daily at 4:24 AM Dallas time. Maintenance
+checks are due at 12:30 AM, 4:47 AM, 7:07 AM, 3:07 PM and 10:07 PM, plus
+Thursday at 7:45 PM and Friday at 8:07 AM and 10:30 AM, all Dallas time.
+Production uptime is scheduled at minutes 03, 13, 23, 33, 43 and 53 each hour.
+Quality checks run on pushes to main and pull requests. These are target
+times. GitHub can delay or drop scheduled events.
+
+Check scheduled starts reads the workflow files and the main branch's run
+history at minutes 08, 28 and 48. A scheduled check can request one catch-up
+for the latest missed slot after 20 minutes for prayers or maintenance, 30
+minutes for a backup or weekly job, or 15 minutes of uptime silence. A push
+can cover the work but is reported separately from timer evidence. The
+predawn retry requires its own check. Disabled, pending or already attempted
+jobs are left alone. A failed data check still requires investigation.
+The catch-up job has Actions write permission only, no checkout or app secrets.
+Pull requests, pushes and manual checks only report. If GitHub delays every
+timer, catch-up can also be late. Review the independent uptime alerts too.
 
 View [check results](https://github.com/rahimcantcode/IqamaTime/actions).
 For a local view of the public schedule feeds, run

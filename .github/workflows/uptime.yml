@@ -1,7 +1,13 @@
 name: Production uptime
 on:
   schedule:
-    - cron: '3-59/10 * * * *'
+    # Keep the ten-minute cadence, with a distinct trigger for each slot.
+    - cron: '3 * * * *'
+    - cron: '13 * * * *'
+    - cron: '23 * * * *'
+    - cron: '33 * * * *'
+    - cron: '43 * * * *'
+    - cron: '53 * * * *'
   workflow_dispatch:
   push:
     branches: [main]

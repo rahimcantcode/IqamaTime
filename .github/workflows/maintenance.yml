@@ -1,16 +1,22 @@
 name: Daily maintenance
+run-name: Daily maintenance / ${{ github.event.schedule || (inputs.recover_missing && 'predawn recovery') || github.event_name }}
 on:
   workflow_dispatch:
+    inputs:
+      recover_missing:
+        description: Retry missing rows using the predawn checks
+        type: boolean
+        default: false
   schedule:
     - cron: '30 0 * * *'
       timezone: 'America/Chicago'
     - cron: '47 4 * * *'
       timezone: 'America/Chicago'
-    - cron: '0 7,15,22 * * *'
+    - cron: '7 7,15,22 * * *'
       timezone: 'America/Chicago'
     - cron: '45 19 * * 4'
       timezone: 'America/Chicago'
-    - cron: '0 8 * * 5'
+    - cron: '7 8 * * 5'
       timezone: 'America/Chicago'
     - cron: '30 10 * * 5'
       timezone: 'America/Chicago'
@@ -37,13 +43,13 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Identify missing daily records
         id: gaps
-        if: github.event_name == 'push' || github.event.schedule == '47 4 * * *'
+        if: github.event_name == 'push' || github.event.schedule == '47 4 * * *' || (inputs.recover_missing && github.ref == 'refs/heads/main')
         run: node --import tsx scripts/check-gaps.ts
       - name: Install the browser for the predawn recovery pass
-        if: github.event.schedule == '47 4 * * *' && steps.gaps.outputs.only != ''
+        if: github.event_name != 'push' && steps.gaps.outputs.only != ''
         run: npx playwright install chromium --with-deps
       - name: Retry just the missing dates using the ordinary validated scrapers
-        if: github.event.schedule == '47 4 * * *' && steps.gaps.outputs.only != ''
+        if: github.event_name != 'push' && steps.gaps.outputs.only != ''
         env:
           SCRAPE_ONLY: ${{ steps.gaps.outputs.only }}
           TZ: America/Chicago

@@ -126,10 +126,17 @@ export async function loadMasPrograms(read = async (url: string) => {
   if (!response.ok) throw Error('MAS program page HTTP ' + response.status)
   if (new URL(response.url).origin !== HOME_URL) throw Error('Unexpected MAS program origin')
   return response.text()
-}) {
-  const html = await readEventPage(PROGRAMS_URL, read)
+}, retryEmptyAfter: number | null = process.env.SCRAPE_RETRY_TRANSIENT === '1' ? 30000 : null) {
+  let html = await readEventPage(PROGRAMS_URL, read)
+  // One more source read for a blank listing. Never retry a denial or write
+  // a partial listing. The second response must pass the same checks.
+  const unavailable = (page: string) => /captcha|just a moment|access denied|forbidden|too many requests|rate limit|verify you are human/i.test(page)
+  if (retryEmptyAfter !== null && !cheerio.load(html)('a.program-item').length && !unavailable(html)) {
+    await new Promise(resolve => setTimeout(resolve, retryEmptyAfter))
+    html = await read(PROGRAMS_URL)
+  }
   const $ = cheerio.load(html)
-  if (!$('a.program-item').length && /captcha|just a moment|access denied|forbidden/i.test($('title').text())) {
+  if (!$('a.program-item').length && unavailable(html)) {
     throw Error('MAS program page unavailable, preserving previous events')
   }
   const cards = parseProgramEvents(html)

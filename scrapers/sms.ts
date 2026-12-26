@@ -31,6 +31,15 @@ interface MnData {
   prayerTimes?: MnDay[]
 }
 
+export function parseSachseDay(html: string): MnDay {
+  // The widget can be minified. Only parse the JSON assigned to mn.
+  const match = html.match(/\bvar\s+mn\s*=\s*(\{[\s\S]*?\})\s*(?:;|<\/script\s*>)/i)
+  if (!match) throw new Error('mn variable not found in page')
+  const today = (JSON.parse(match[1]) as MnData).prayerTimes?.[0]
+  if (!today) throw new Error('prayerTimes[0] missing from mn data')
+  return today
+}
+
 export async function scrapeSMS(): Promise<void> {
   const start = logger.scrapeStart(MASJID_NAME)
   const date  = todayDate()
@@ -41,13 +50,7 @@ export async function scrapeSMS(): Promise<void> {
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; IqamaTimeBot/1.0)' },
     })
 
-    // Extract `var mn = {...};` — the madinaapps prayer widget data
-    const mnMatch = (html as string).match(/var\s+mn\s*=\s*(\{[\s\S]*?\});\s*\n/)
-    if (!mnMatch) throw new Error('mn variable not found in page')
-
-    const mn = JSON.parse(mnMatch[1]) as MnData
-    const today = mn.prayerTimes?.[0]
-    if (!today) throw new Error('prayerTimes[0] missing from mn data')
+    const today = parseSachseDay(html as string)
 
     const times: TimesOnly = {
       fajr:    normalizeTime(today.fajr?.iqamahTime    ?? null),
