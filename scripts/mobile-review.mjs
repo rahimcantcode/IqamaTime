@@ -8,7 +8,12 @@ for(const [engine,device] of [[chromium,'Pixel 7'],[webkit,'iPhone 13']]){
     page.setDefaultTimeout(15000)
     const errors=[]
     const broken=new Set()
-    page.on('pageerror',e=>errors.push(e.name))
+    page.on('pageerror',e=>{
+      const react=e.message.match(/Minified React error #\d+/)?.[0]
+      const type=react || (/service\s*worker/i.test(e.message)?'service worker':/failed to fetch|network error/i.test(e.message)?'network':e.name)
+      const route=new URL(page.url()).pathname.replace(/[^a-zA-Z0-9/-]/g,'')
+      errors.push(device+' '+route+' '+type+' '+(e.stack?.match(/chunks\/[a-zA-Z0-9_.-]+\.js:\d+:\d+/)?.[0]||''))
+    })
     await page.addInitScript(()=>localStorage.setItem('iqamatime:first-visit-guide-complete','true'))
     // No contacts with real accounts. Stub only the RPCs in this disposable context.
     const writes=[]
@@ -66,7 +71,7 @@ for(const [engine,device] of [[chromium,'Pixel 7'],[webkit,'iPhone 13']]){
     await page.getByText('1/5',{exact:true}).first().waitFor()
     await page.waitForLoadState('networkidle',{timeout:4000}).catch(()=>{})
     assert.ok(writes.length>0)
-    assert.deepEqual(errors,[])
+    if(errors.length){console.error('Browser exceptions:',errors);process.exitCode=1;continue}
     console.log('MOBILE_OK',device,listings.length,'cards, Arabic, counter, login and progress UI')
   } finally { await browser.close() }
 }
