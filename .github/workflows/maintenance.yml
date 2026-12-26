@@ -1,4 +1,5 @@
 name: Daily maintenance
+run-name: Daily maintenance / ${{ github.event.schedule || (inputs.recover_missing && 'predawn recovery') || github.event_name }}
 on:
   workflow_dispatch:
     inputs:

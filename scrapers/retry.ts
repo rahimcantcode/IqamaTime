@@ -3,7 +3,7 @@
 export function transientSourceFailure(error: unknown) {
   const message = error instanceof Error ? error.message : String(error)
   if (/\b(?:401|403|429)\b|access denied|forbidden|rate limit|certificate|wrong year|disagrees|implausible/i.test(message)) return false
-  return /timeout|timed out|ETIMEDOUT|ECONNRESET|ERR_CONNECTION_RESET|EAI_AGAIN|widget did not load|\b50[234]\b/i.test(message)
+  return /timeout|timed out|ETIMEDOUT|ECONNRESET|ERR_CONNECTION_RESET|EAI_AGAIN|widget did not load|\b50[234]\b|EPROTO.*tlsv1 alert internal error/i.test(message)
 }
 
 export type RefreshResult = {

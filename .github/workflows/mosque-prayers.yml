@@ -1,4 +1,5 @@
 name: Scrape Prayer Times
+run-name: Scrape Prayer Times / ${{ github.event.schedule || github.event_name }}
 
 on:
   push:

@@ -45,8 +45,18 @@ class ScheduleTests(unittest.TestCase):
     def test_predawn_is_not_a_push_and_uptime_spans_slots(self):
         now = at('2026-12-26T11:10')
         self.assertEqual(decision('maintenance', now, [run('2026-12-26T11:00', 'push')])[1], 'predawn')
+        prior = run('2026-12-26T11:00')
+        prior['display_title'] = 'Daily maintenance / 30 0 * * *'
+        self.assertEqual(decision('maintenance', now, [prior])[1], 'predawn')
+        prior['display_title'] = 'Daily maintenance / 47 4 * * *'
+        self.assertIsNone(decision('maintenance', now, [prior])[1])
+        prior.update(event='workflow_dispatch', display_title='Daily maintenance / predawn recovery')
+        self.assertIsNone(decision('maintenance', now, [prior])[1])
         self.assertIsNone(decision('uptime', now, [run('2026-12-26T10:56')])[1])
         self.assertEqual(decision('uptime', now, [run('2026-12-26T10:54')])[1], 'uptime')
+        rerun = run('2026-12-25T13:00', 'push')
+        rerun['run_started_at'] = at('2026-12-26T11:07').isoformat()
+        self.assertIsNone(decision('uptime', now, [rerun])[1])
 
     @patch('sys.stdout')
     def test_disabled_workflows_excluded(self, _stdout):

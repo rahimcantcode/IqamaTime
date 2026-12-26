@@ -58,14 +58,20 @@ def decision(name, now, runs):
             continue
         if run['status'] != 'completed':
             return 'already pending', None
-        if datetime.fromisoformat(run['created_at'].replace('Z', '+00:00')) < due:
+        started = run.get('run_started_at') or run['created_at']
+        if datetime.fromisoformat(started.replace('Z', '+00:00')) < due:
             continue
         event, result = run['event'], run['conclusion']
+        # A late ordinary inspection cannot perform the predawn recovery.
+        if cron == PREDAWN and run.get('display_title') not in (
+            'Daily maintenance / ' + PREDAWN, 'Daily maintenance / predawn recovery'
+        ):
+            continue
         if event == 'schedule':
             return 'scheduled run ' + str(result), None
         if event == 'workflow_dispatch':
             return 'manual or recovery run ' + str(result), None
-        if event == 'push' and result == 'success' and cron != PREDAWN:
+        if event == 'push' and result == 'success':
             return 'push covered the work, no timer confirmed', None
     return 'scheduled start overdue', 'predawn' if cron == PREDAWN else name
 
