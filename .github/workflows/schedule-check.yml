@@ -1,0 +1,66 @@
+name: Check scheduled starts
+on:
+  schedule:
+    - cron: '8,28,48 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/scripts/**', '.github/workflows/**']
+  pull_request:
+    paths: ['.github/scripts/**', '.github/workflows/**']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: schedule-check-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      missed: ${{ steps.check.outputs.missed }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: .github
+      - run: /usr/bin/python3 -m unittest discover -s .github/scripts
+      - name: Compare due times with recent runs on main
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: /usr/bin/python3 .github/scripts/schedule_check.py
+
+  # No checkout, dependencies, site access or app secrets in the write job.
+  # Pushes, pull requests and manual runs are always read-only.
+  recover:
+    needs: inspect
+    if: >-
+      github.event_name == 'schedule' && github.ref == 'refs/heads/main' &&
+      github.run_attempt == 1 && needs.inspect.outputs.missed != '[]'
+    permissions:
+      actions: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.inspect.outputs.missed) }}
+    steps:
+      - name: Request one missed run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          case "$TARGET" in
+            predawn) gh workflow run maintenance.yml --ref main -f recover_missing=true ;;
+            uptime|maintenance|mosque-prayers|mosque-events|backup|audit-dfw)
+              gh workflow run "$TARGET.yml" --ref main ;;
+            *) exit 1 ;;
+          esac
