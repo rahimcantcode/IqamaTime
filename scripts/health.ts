@@ -52,6 +52,8 @@ export function inspectSchedules(daily:MasjidWithPrayers[], extra:MasjidWithPray
       if(s.fridayConflict) {
         if(t.jummah1) issues.push('disputed service still published')
         review.push('confirm both Friday sources')
+      } else if(s.friday==='First adhan') {
+        if(t.jummah1) issues.push('first adhan in service column')
       } else if(s.id!==40 && (!t.jummah1 || t.friday_date!==date)) {
         const message='Friday time not independently refreshed today'
         if(date===nextFriday(date)) issues.push(message)

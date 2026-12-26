@@ -28,7 +28,8 @@ test('Rowlett uses only a labeled khutbah and never reuses a past observation', 
     assert.equal(parseICRKhutbah(label), null)
   }
   assert.equal(observedICRKhutbah('2026-12-25'), '1:35 PM')
-  assert.equal(observedICRKhutbah('2026-12-26'), null)
+  assert.equal(observedICRKhutbah('2026-12-26'), '1:35 PM')
+  assert.equal(observedICRKhutbah('2026-12-27'), null)
   assert.equal(observedICRKhutbah('2027-01-01'), null)
 })
 

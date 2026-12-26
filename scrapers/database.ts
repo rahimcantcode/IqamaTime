@@ -4,6 +4,7 @@ import type { WebSocketLikeConstructor } from '@supabase/realtime-js'
 import { logger } from './logger'
 import WebSocket from 'ws'
 import { dallasDate } from '../lib/dallas-date'
+import catalog from '../data/dfw.json'
 import { validatePrayerTimes } from './validation'
 
 export interface ScrapedPrayerTimes {
@@ -143,6 +144,8 @@ export async function upsertPrayerTimes(data: ScrapedPrayerTimes): Promise<void>
     throw new Error(msg)
   }
 
+  const source = catalog.find(entry=>entry.name===data.masjidName)
+  const withheld = source?.fridayConflict || source?.friday==='First adhan'
   const { error } = await supabase.from('prayer_times').upsert(
     {
       masjid_id:  masjid.id,
@@ -154,7 +157,7 @@ export async function upsertPrayerTimes(data: ScrapedPrayerTimes): Promise<void>
       isha:       data.isha,
       // Omit unavailable Friday data so a widget outage cannot erase this day's
       // verified services on conflict. A new publication replaces the entire set.
-      ...(data.jummah1 ? {
+      ...(withheld ? {jummah1:null,jummah2:null,jummah3:null} : data.jummah1 ? {
         jummah1: data.jummah1,
         jummah2: data.jummah2,
         jummah3: data.jummah3,

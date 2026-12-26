@@ -202,11 +202,13 @@ async function runOne(browser: Browser, s: Source) {
       }
     }
     if(date!==todayDate()) throw Error('Dallas date changed during refresh')
+    // First adhan is not a service. Never put it into a service column, including on older clients.
+    if(s.friday==='First adhan') times={...times,jummah1:null,jummah2:null,jummah3:null}
     if(s.fridayConflict) {
       console.warn('Friday schedule withheld pending source agreement', s.name)
       times = {...times, jummah1:null, jummah2:null, jummah3:null}
     }
-    if(!times.jummah1 && !s.fridayConflict && s.id!==40) console.warn('Friday service not published for',s.name)
+    if(!times.jummah1 && !s.fridayConflict && s.friday!=='First adhan' && s.id!==40) console.warn('Friday service not published for',s.name)
     await ensureMasjid({name:s.name,city:s.city,websiteUrl:s.url})
     await upsertPrayerTimes({...times,date,masjidName:s.name,sourceUrl})
     await logScrape(s.name,true,Date.now()-start)

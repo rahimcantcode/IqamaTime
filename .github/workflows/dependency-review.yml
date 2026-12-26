@@ -1,0 +1,33 @@
+name: Evaluate dependency updates
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/dependency-review.yml']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Evaluate safe dependency updates in isolation
+        run: |
+          cp package-lock.json /tmp/before.json
+          npm pkg set overrides.domutils='^4.0.3' overrides.parse5='^8.1.1' overrides.css-what='^8.0.1'
+          npm update axios domutils parse5 css-what semver --ignore-scripts --package-lock-only --no-fund
+          node <<'NODE'
+          const prev=require('/tmp/before.json').packages, next=require('./package-lock.json').packages
+          for(const k of new Set([...Object.keys(prev),...Object.keys(next)])){
+            if(JSON.stringify(prev[k])!==JSON.stringify(next[k]))console.log('LOCK_DIFF '+JSON.stringify([k,next[k]??null]))
+          }
+          NODE
+          npm ci --ignore-scripts
+          npm audit --omit=dev --audit-level=high
+          npm run check

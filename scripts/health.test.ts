@@ -10,7 +10,7 @@ function fixture(){
     return {name:s.name, id, website_url:s.url, city:s.city,active:true,created_at:date,friday_only:only,
       prayer_times:{id,masjid_id:id,date,friday_date:date,source_url:s.url,scraped_at:date,
         fajr:only?null:'6:00 AM',dhuhr:only?null:'1:00 PM',asr:only?null:'4:00 PM',maghrib:only?null:'5:30 PM',
-        isha:only?null:'7:15 PM',jummah1:s.fridayConflict?null:'1:30 PM',jummah2:null,jummah3:null}}
+        isha:only?null:'7:15 PM',jummah1:s.fridayConflict||s.friday==='First adhan'?null:'1:30 PM',jummah2:null,jummah3:null}}
   })
 }
 test('detect a missing, duplicated or swapped source even if counts are unchanged',()=>{

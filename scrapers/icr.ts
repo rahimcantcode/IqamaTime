@@ -37,10 +37,10 @@ export function parseICRKhutbah(label: string): string | null {
   return normalizeTime(match?.[1])
 }
 
-// Visually confirmed at https://icrmasjid.org/ on the Dec 25, 2026 card.
+// Visually confirmed at https://icrmasjid.org/ on the Dec 25 and 26, 2026 cards.
 // Only use a dated observation when the card could not be retrieved.
 export function observedICRKhutbah(date: string) {
-  return date === '2026-12-25' ? '1:35 PM' : null
+  return ['2026-12-25','2026-12-26'].includes(date) ? '1:35 PM' : null
 }
 
 async function readICRKhutbah(date: string) {
