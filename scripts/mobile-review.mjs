@@ -9,14 +9,13 @@ for(const [engine,device] of [[chromium,'Pixel 7'],[webkit,'iPhone 13']]){
     const errors=[]
     const broken=new Set()
     page.on('pageerror',e=>errors.push(e.name))
-    page.on('response',r=>{if(r.request().resourceType()==='image' && r.status()>=400)broken.add(r.url())})
     await page.addInitScript(()=>localStorage.setItem('iqamatime:first-visit-guide-complete','true'))
     // No contacts with real accounts. Stub only the RPCs in this disposable context.
     const writes=[]
     await page.route('**/rest/v1/rpc/**',async route=>{
-      const call=route.request().url().split('/').at(-1)
+      const call=new URL(route.request().url()).pathname.split('/').at(-1)
       const headers={'access-control-allow-origin':'*','access-control-allow-methods':'POST, OPTIONS',
-        'access-control-allow-headers':'*'}
+        'access-control-allow-headers':route.request().headers()['access-control-request-headers'] || 'authorization, apikey, x-client-info, content-type, content-profile, prefer'}
       if(route.request().method()==='OPTIONS')return route.fulfill({headers,status:204})
       let result=[]
       if(call==='login_app_user')result=[{user_id:'demo',username:'fixture_user',session_token:'isolated'}]
@@ -38,23 +37,30 @@ for(const [engine,device] of [[chromium,'Pixel 7'],[webkit,'iPhone 13']]){
     const counter=page.getByRole('button',{name:/counter, 0 of /}).first()
     await counter.click({position:{x:12,y:16}})
     await page.getByRole('button',{name:/counter, 1 of /}).first().waitFor({state:'attached'})
+    page.on('response',r=>{
+      if(r.request().resourceType()==='image' && r.status()>=400)broken.add(new URL(r.url()).hostname+' '+r.status())
+    })
     await visit('/updates')
     const cards=page.locator('article')
     await cards.first().waitFor()
     assert.equal(await page.getByRole('alert').filter({hasText:/could not be loaded/}).count(),0)
-    const listings=await cards.allTextContents()
+    const listings=await cards.evaluateAll(nodes=>nodes.map(node=>[
+      node.closest('section')?.getAttribute('aria-label'),node.textContent
+    ].join('|')))
     if(new Set(listings).size!==listings.length)console.warn('::warning::Review duplicate event cards')
     for(const image of (await page.locator('article img').all()).slice(0,8)){
       await image.scrollIntoViewIfNeeded({timeout:1500}).catch(()=>{})
-      if(!await image.evaluate(el=>el.decode().then(()=>true,()=>false)).catch(()=>false)) broken.add('decode')
+      const outcome=await image.evaluate(async el=>{try{await el.decode();return ''}catch{return new URL(el.src).hostname+' decode'}}).catch(()=>'')
+      if(outcome)broken.add(outcome)
     }
-    if(broken.size)console.warn('::warning::Check Updates flyer downloads on '+device+' ('+broken.size+' failures)')
+    if(broken.size)console.warn('::warning::Check Updates flyer downloads on '+device+' ('+[...broken].join(', ')+')')
     await visit('/progress')
-    await page.getByRole('button',{name:'Log in or create profile'}).click()
+    // Progress automatically presents the dialog for a logged-out visitor.
+    await page.getByRole('button',{name:'Close login modal'}).waitFor({state:'attached'})
     await page.getByLabel('Username',{exact:true}).fill('fixture_user')
     await page.getByLabel('Private PIN',{exact:true}).fill('1234')
     await page.locator('form button[type=submit]').click()
-    await page.getByText('@fixture_user',{exact:true}).waitFor()
+    await page.getByText('@fixture_user',{exact:true}).first().waitFor()
     await page.getByRole('button',{name:/Edit today/}).click()
     await page.getByRole('button',{name:/Fajr/}).first().click()
     await page.getByText('1/5',{exact:true}).first().waitFor()

@@ -46,15 +46,21 @@ in the browser. The manual option works independently of the one-time prompt.
 
 ## Refresh and verification
 
-GitHub Actions runs `.github/workflows/mosque-prayers.yml` at 06:17 and
-10:17 UTC daily and 15:37 UTC on Fridays. Check actual start times in Actions
-because scheduled jobs may start late. The final step checks the public v2 site.
-Community events refresh Mondays at 12:00 UTC through
-`.github/workflows/mosque-events.yml`. Both use Ubuntu 24.04, which supports the
-locked Playwright version. Duplicate Vercel cron jobs are removed to avoid
+The daily schedules refresh at 12:12 AM and 3:12 AM Dallas time. Additional
+refreshes run Thursday at 7:15 PM and Friday at 7:40 AM and 10:10 AM.
+Events refresh Mondays at 12:00 UTC. A weekly review runs Monday at 6:17 AM
+Dallas time. These are scheduled starts and jobs can run late.
+
+View [check results](https://github.com/rahimcantcode/IqamaTime/actions).
+For a local view of the public schedule feeds, run
+`node --import tsx scripts/dashboard.ts` after installing dependencies on
+Node 24. Open http://127.0.0.1:3263/ on the same computer. Stop with Ctrl+C.
+The dashboard uses public schedules only.
+
+Duplicate Vercel cron jobs are removed to avoid
 running browser scrapers against the hosting account's CPU allowance.
-GitHub may disable schedules after 60 days of repository inactivity; the weekly
-health review must verify that both workflows remain enabled and successful.
+GitHub may disable schedules after 60 days of repository inactivity. The weekly
+health review must verify that the workflows remain enabled and successful.
 Both HTTP refresh routes remain available for manual recovery and require a
 Bearer token matching `CRON_SECRET` or `SCRAPE_SECRET`.
 Never treat the caller-controlled `x-vercel-cron` header as authentication.
