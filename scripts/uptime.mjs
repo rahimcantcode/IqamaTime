@@ -10,8 +10,14 @@ async function read(path) {
     // During a manual rollout, still exercise the live DB. Never treat a 5xx as healthy.
     const rows=JSON.parse(await read('/api/prayers'))
     const grace=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hourCycle:'h23',timeZone:'America/Chicago'}).format(new Date())==='00'
-    const names=new Set(rows.filter(r=>r.active && r.prayer_times?.date===today()).map(r=>r.name))
-    if(!rows.length || (!grace && !expected.every(n=>names.has(n)))) throw Error('Incomplete daily coverage')
+    const friday=new Date(today()+'T12:00:00Z').getUTCDay()===5
+    const names=new Set(rows.filter(r=>{
+      const t=r.prayer_times
+      return r.active && t?.date===today() && t.masjid_id===r.id && t.fajr && t.asr && t.maghrib && t.isha &&
+        (t.dhuhr || (friday && t.jummah1 && t.friday_date===today()))
+    }).map(r=>r.name))
+    const missing=expected.filter(n=>!names.has(n))
+    if(!rows.length || (!grace && missing.length)) throw Error('Missing current schedules: '+missing.join(', '))
     console.warn('::warning::Lightweight health route missing. Verified legacy prayer API directly.')
     return JSON.stringify({ok:true,date:today(),expected:expected.length,current:names.size})
   }

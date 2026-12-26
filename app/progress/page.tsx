@@ -15,6 +15,7 @@ import {
 import BottomNav from '@/components/bottom-nav'
 import PrivateAuthModal from '@/components/private-auth-modal'
 import { usePrivateAuth } from '@/hooks/usePrivateAuth'
+import { historyStart, prayerStreak } from '@/lib/prayer-streak'
 import { getLocalDate } from '@/lib/prayer-checkins'
 import {
   getPrivatePrayerCheckins,
@@ -116,6 +117,9 @@ export default function ProgressPage() {
   const [editingToday, setEditingToday] = useState(false)
   const [editingWeek, setEditingWeek] = useState(false)
   const [loadingProgress, setLoadingProgress] = useState(false)
+  const [priorDays, setPriorDays] = useState<string[]>([])
+  const [loadFailed, setLoadFailed] = useState(false)
+  const firstDay = historyStart(weekDates[0].dateKey)
 
   const loadWeek = useCallback(async () => {
     const activeSession = getPrivateSession()
@@ -125,10 +129,13 @@ export default function ProgressPage() {
     }
 
     setLoadingProgress(true)
+    setLoadFailed(false)
     try {
       const startDate = weekDates[0]?.dateKey
       const endDate = weekDates[weekDates.length - 1]?.dateKey
-      const checkins = await getPrivatePrayerCheckins(startDate, endDate, activeSession)
+      const checkins = await getPrivatePrayerCheckins(firstDay, endDate, activeSession)
+      if (getPrivateSession()?.sessionToken !== activeSession.sessionToken) return
+      setPriorDays(checkins.filter(row => row.date < startDate).map(row => row.date))
       const next = createEmptyWeekLog(weekDates)
 
       checkins.forEach(checkin => {
@@ -146,25 +153,29 @@ export default function ProgressPage() {
       })
 
       setWeekLog(next)
+    } catch {
+      if (getPrivateSession()?.sessionToken === activeSession.sessionToken) setLoadFailed(true)
     } finally {
       setLoadingProgress(false)
     }
-  }, [weekDates])
+  }, [weekDates, firstDay])
 
   useEffect(() => {
     if (!loaded) return
     const timer = window.setTimeout(() => {
       if (!isLoggedIn) {
         setAuthOpen(true)
+        setPriorDays([])
         setWeekLog(createEmptyWeekLog(weekDates))
       } else {
         void loadWeek()
       }
     }, 0)
     return () => window.clearTimeout(timer)
-  }, [loaded, isLoggedIn, loadWeek, weekDates])
+  }, [loaded, isLoggedIn, session?.userId, loadWeek, weekDates])
 
   const togglePrayerForDate = async (dateKey: string, prayer: PrayerName) => {
+    if (loadingProgress || loadFailed) return
     const activeSession = getPrivateSession()
     if (!activeSession) {
       setAuthOpen(true)
@@ -206,7 +217,7 @@ export default function ProgressPage() {
 
   const todayLog = weekLog[todayKey] ?? emptyDayLog()
   const todayCount = Object.values(todayLog).filter(Boolean).length
-  const streak = 12
+  const streak = prayerStreak(todayKey, firstDay, priorDays, weekLog)
   const weeklyTotal = weekDates.reduce((total, { dateKey }) => {
     return total + Object.values(weekLog[dateKey] ?? emptyDayLog()).filter(Boolean).length
   }, 0)
@@ -214,6 +225,15 @@ export default function ProgressPage() {
   const weekPercent = Math.round((weeklyTotal / weeklyMax) * 100)
   const completedPrayers = PRAYERS.filter(prayer => todayLog[prayer])
   const nextMissingPrayer = PRAYERS.find(prayer => !todayLog[prayer])
+
+  if (!loaded) return <main className="p-6" aria-busy="true">Loading progress...</main>
+  if (isLoggedIn && loadFailed) return (
+    <main className="p-6">
+      <p role="alert">Your saved prayers could not be loaded.</p>
+      <button type="button" className="mt-4 underline" onClick={() => void loadWeek()}>Try again</button>
+      <BottomNav />
+    </main>
+  )
 
   return (
     <main
@@ -570,7 +590,6 @@ export default function ProgressPage() {
         open={authOpen}
         reason="Create a private profile before viewing or editing your progress."
         onClose={() => setAuthOpen(false)}
-        onSuccess={() => loadWeek()}
       />
 
       <BottomNav />
