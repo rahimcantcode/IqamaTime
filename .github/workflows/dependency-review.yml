@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [workspace, explicit]
+        variant: [scoped, workspace]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -26,14 +26,15 @@ jobs:
           cp package-lock.json /tmp/before.json
           npm pkg set overrides.parse5='^8.1.1' overrides.css-what='^8.1.0'
           case "${{ matrix.variant }}" in
-            workspace|explicit)
+            workspace|scoped)
               mkdir -p vendor/domutils
               printf '%s\n' '{"name":"domutils","version":"4.1.2-compat.1","private":true,"dependencies":{"domutils-core":"npm:domutils@^4.1.2","domhandler":"^5.0.3"}}' > vendor/domutils/package.json
               printf '%s\n' "const core=require('domutils-core')" "const {isTag,isCDATA,isText,isComment,isDocument}=require('domhandler')" "module.exports={...core,isTag,isCDATA,isText,isComment,isDocument}" > vendor/domutils/index.js
-              if [ "${{ matrix.variant }}" = "workspace" ]; then
-                npm pkg set 'workspaces[0]=vendor/domutils' 'overrides.domutils=4.1.2-compat.1'
+              npm pkg set 'workspaces[0]=vendor/domutils'
+              if [ "${{ matrix.variant }}" = "scoped" ]; then
+                for p in cheerio cheerio-select css-select htmlparser2; do npm pkg set "overrides.$p.domutils=4.1.2-compat.1"; done
               else
-                npm pkg set 'dependencies.domutils=file:vendor/domutils' 'overrides.domutils=$domutils' 'dependencies.domutils-core=npm:domutils@^4.1.2'
+                node -e 'const fs=require("node:fs"),p=require("./vendor/domutils/package.json");p.version="3.3.0";fs.writeFileSync("vendor/domutils/package.json",JSON.stringify(p))'
               fi;;
           esac
           npm update cheerio axios css-select parse5 css-what semver --ignore-scripts --package-lock-only --no-fund
