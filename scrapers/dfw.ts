@@ -76,6 +76,20 @@ async function readSchedule(page: Page, s: Source, homepage = false) {
     }
     throw Error('Timetable image missing or changed. Needs a new visual review.')
   }
+  if(s.adapter==='keller') {
+    // The header has times before the dated monthly calendar has loaded.
+    const heading=new Date(todayDate()+'T12:00:00Z').toLocaleDateString('en-US',{
+      timeZone:'UTC',month:'long',day:'numeric',year:'numeric'
+    })
+    await page.waitForFunction(label=>{
+      const text=document.body.innerText.replace(/\s+/g,' ')
+      const start=text.indexOf(label)
+      if(start<0)return false
+      const day=text.slice(start+label.length).split(/[A-Za-z]+ \d{1,2}, 20\d\d/)[0]
+      return (day.match(/\d{1,2}:\d{2}\s*[ap]m/ig)?.length??0)>=11
+    },heading,{timeout:15000})
+    return page.locator('body').innerText({timeout:4500})
+  }
   if (s.adapter==='mohid') {
     const daily = await page.locator('#daily').innerText({timeout:5000})
     const fri = await page.locator('#jummah').textContent({timeout:5000})

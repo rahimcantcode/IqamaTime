@@ -48,6 +48,8 @@ in the browser. The manual option works independently of the one-time prompt.
 
 The daily schedules refresh at 12:12 AM and 3:12 AM Dallas time. Additional
 refreshes run Thursday at 7:15 PM and Friday at 7:40 AM and 10:10 AM.
+At 4:47 AM Dallas time a separate check can retry missing schedules. It
+leaves current rows alone and stops if the public roster is inconsistent.
 Events refresh Mondays at 12:00 UTC. A weekly review runs Monday at 6:17 AM
 Dallas time. These are scheduled starts and jobs can run late.
 

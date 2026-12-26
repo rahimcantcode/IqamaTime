@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { missingRefresh } from './missing-refresh'
 import { roster, expirations, inspectSchedules, warningTier } from './health'
 
 const date='2026-12-26'
@@ -36,4 +37,18 @@ test('expiration windows cross the year boundary and alert before invalid data',
     assert.ok(expirations((day.startsWith('12')?'2026-':'2027-')+day).some(e=>e.startsWith('Zia')&&e.includes(msg)))
   }
   assert.deepEqual([49,50,76,90].map(warningTier),[undefined,50,75,90])
+})
+
+test('recovery selects only stale or absent times and refuses an ambiguous response',()=>{
+  const rows=fixture(),daily=rows.filter(s=>!s.friday_only),friday=rows.filter(s=>s.friday_only)
+  assert.deepEqual(missingRefresh(daily,friday,date),[])
+  const rowlett=daily.find(r=>r.id==='100')!
+  rowlett.prayer_times.date='2026-12-25'
+  const keller=daily.find(r=>r.id==='0')!
+  const absent=daily.map(row=>row===keller?{...row,prayer_times:null}:row)
+  assert.deepEqual(missingRefresh(absent,friday,date).sort(),['DFW0','ICR'])
+  assert.throws(()=>missingRefresh(absent,[],date))
+  assert.throws(()=>missingRefresh([...daily,rowlett],friday,date))
+  rowlett.prayer_times.masjid_id=keller.id
+  assert.throws(()=>missingRefresh(daily,friday,date))
 })

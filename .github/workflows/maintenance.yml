@@ -4,6 +4,8 @@ on:
   schedule:
     - cron: '30 0 * * *'
       timezone: 'America/Chicago'
+    - cron: '47 4 * * *'
+      timezone: 'America/Chicago'
     - cron: '0 7,15,22 * * *'
       timezone: 'America/Chicago'
     - cron: '45 19 * * 4'
@@ -14,7 +16,7 @@ on:
       timezone: 'America/Chicago'
   push:
     branches: [main]
-    paths: ['scripts/health.ts', 'scripts/inspect.ts', '.github/workflows/maintenance.yml']
+    paths: ['scripts/health.ts', 'scripts/missing-refresh.ts', 'scripts/check-gaps.ts', 'scripts/inspect.ts', '.github/workflows/maintenance.yml']
 permissions:
   contents: read
 concurrency:
@@ -23,7 +25,7 @@ concurrency:
 jobs:
   review:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -33,7 +35,25 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --ignore-scripts
+      - name: Identify missing daily records
+        id: gaps
+        if: github.event_name == 'push' || github.event.schedule == '47 4 * * *'
+        run: node --import tsx scripts/check-gaps.ts
+      - name: Install the browser for the predawn recovery pass
+        if: github.event.schedule == '47 4 * * *' && steps.gaps.outputs.only != ''
+        run: npx playwright install chromium --with-deps
+      - name: Retry just the missing dates using the ordinary validated scrapers
+        if: github.event.schedule == '47 4 * * *' && steps.gaps.outputs.only != ''
+        env:
+          SCRAPE_ONLY: ${{ steps.gaps.outputs.only }}
+          TZ: America/Chicago
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          test -n "$SCRAPE_ONLY"
+          node --import tsx scrapers/scrape_all.ts
       - name: Compare current schedules, previous day, events and deadlines
+        if: always()
         run: node --import tsx scripts/inspect.ts
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}

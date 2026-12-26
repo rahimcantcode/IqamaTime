@@ -154,13 +154,13 @@ export function parseDFW(id: number, raw: string, date: string, sunset?: number)
     return values
   }
   if (id===74 || id===0) {
-    // Keller's dated table is begins then iqamah. Unity prints the iqamah above adhan.
+    // Keller prints the start time before iqamah. Unity prints the iqamah above adhan.
     const d = new Date(date+'T12:00:00Z')
     const month = d.toLocaleString('en-US',{timeZone:'UTC',month:'long'})
     if (id===0) {
       const heading = month+' '+d.getUTCDate()+', '+d.getUTCFullYear()
       const start = text.indexOf(heading)
-      const row = start<0 ? [] : text.slice(start+heading.length).split(new RegExp(month+' [0-9]','i'))[0].match(time)
+      const row = start<0 ? [] : text.slice(start+heading.length).split(/[A-Za-z]+ \d{1,2}, 20\d\d/)[0].match(time)
       if(!row || row.length<11) throw Error('Keller calendar has no daily row')
       ;[1,4,6,8,10].forEach((idx,i)=>{values[daily[i]]=normalizeTime(row[idx])})
     } else {
