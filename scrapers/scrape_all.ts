@@ -2,7 +2,7 @@
 /**
  * Master scraper runner
  * Runs all masjid scrapers and logs results.
- * Schedule: 06:17 and 10:17 UTC daily, plus Friday at 15:37 UTC on GitHub Actions.
+ * Schedule is defined in .github/workflows/mosque-prayers.yml in Dallas time.
  *
  * Usage:
  *   npx tsx scrapers/scrape_all.ts
@@ -81,7 +81,7 @@ async function runWithRetry(scraper: ScraperDef, max = MAX_RETRIES): Promise<Ref
 async function runAll() {
   const totalStart = Date.now()
   console.log(`\n${'─'.repeat(60)}`)
-  console.log(`  IqamaTime Scraper — ${new Date().toLocaleString('en-US', { timeZone: 'America/Chicago' })}`)
+  console.log(`  IqamaTime Scraper · ${new Date().toLocaleString('en-US', { timeZone: 'America/Chicago' })}`)
   console.log(`${'─'.repeat(60)}\n`)
 
   const results: RefreshResult[] = []

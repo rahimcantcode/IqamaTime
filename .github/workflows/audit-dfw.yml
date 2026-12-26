@@ -5,7 +5,7 @@ on:
       timezone: 'America/Chicago'
   push:
     branches: [main]
-    paths: ['.github/workflows/audit-dfw.yml', 'scripts/mobile-review.mjs']
+    paths: ['.github/workflows/audit-dfw.yml', 'scripts/mobile-review.mjs', 'package-lock.json', 'app/progress/page.tsx']
   workflow_dispatch:
 permissions:
   contents: read
@@ -63,9 +63,14 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: fixture
           NEXT_PUBLIC_NEARBY_PROMPT: '1'
 
+      - run: node scripts/mobile-review.mjs --fixture
+        if: always()
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:4567
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: fixture
       - run: node scripts/mobile-review.mjs
         if: always()
       - run: npm run check
         if: always()
-      - run: npm audit --omit=dev --audit-level=high
+      - run: npm audit --audit-level=high
         if: always()

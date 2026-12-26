@@ -1,0 +1,10 @@
+{
+  "name": "domutils",
+  "version": "4.1.2-compat.1",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "domhandler": "^5.0.3",
+    "domutils-core": "npm:domutils@^4.1.2"
+  }
+}
