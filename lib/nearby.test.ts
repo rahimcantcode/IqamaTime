@@ -70,3 +70,18 @@ test('the automatic nearby offer waits for every mapped daily source to be curre
   assert.equal(readyForNearbyOffer(data.slice(1),today,points),false)
   assert.equal(readyForNearbyOffer(data,'2026-12-26',points),false)
 })
+
+import { withSchedule } from './masjid-schedules'
+import { getNextPrayerIndex } from './prayer-utils'
+
+test('first adhan, a prior observation and Dhuhr cannot fill an unconfirmed Friday countdown',()=>{
+  const times={...row,jummah1:'1:30 PM'}
+  const now=new Date('2026-12-25T18:30:00Z')
+  const adhan = withSchedule({...item('a'),name:'Zia Ul-Quran Masjid'}, [times], today)
+  assert.equal(adhan.friday_kind,'First adhan')
+  assert.equal(upcomingFridayService([adhan,{prayer_times:{...times,friday_date:'2026-12-24'}}],now),null)
+  assert.equal(getNextPrayerIndex({...row,jummah:null},true,now),2)
+  const conflict=withSchedule({...item('a'), name:'Islamic Association of The Colony'},[times],today)
+  assert.equal(conflict.prayer_times?.jummah1,null)
+  assert.equal(conflict.prayer_times?.dhuhr,'1:00 PM')
+})

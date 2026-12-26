@@ -100,6 +100,14 @@ export async function scrapeMAS(): Promise<void> {
     if (scriptUrl.origin !== HOME_URL) throw new Error('Unexpected MAS schedule origin')
     const { data: script } = await axios.get(scriptUrl.href, { timeout: 25000, headers: HEADERS })
     const times = parseMASAnnualSchedule(script as string, date)
+    if (date.slice(5) >= '12-17') {
+      const nextYear = (Number(date.slice(0,4))+1) + '-01-01'
+      try {
+        parseMASAnnualSchedule(script as string, nextYear)
+      } catch {
+        console.warn('::warning title=MAS annual rollover::January 1 schedule is not yet in the official annual table. Recheck before ' + nextYear)
+      }
+    }
     await upsertPrayerTimes({ masjidName: MASJID_NAME, date, sourceUrl: HOME_URL, ...times })
     const dur = logger.scrapeEnd(MASJID_NAME, start, true)
     await logScrape(MASJID_NAME, true, dur)

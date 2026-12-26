@@ -77,7 +77,8 @@ export default function Dashboard({ data: all, adhanTimes }: Props) {
         let iqama3: string | null = null
 
         if (pt) {
-          if (pKey === 'jummah' && pt.date === dallasDate(clock)) {
+          if (pKey === 'jummah' && pt.date === dallasDate(clock) &&
+              pt.friday_date === pt.date && !entry.friday_conflict) {
             iqama  = pt.jummah1 ?? null
             iqama2 = pt.jummah2 ?? null
             iqama3 = pt.jummah3 ?? null

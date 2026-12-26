@@ -27,8 +27,8 @@ export function upcomingFridayService(rows: {prayer_times: PrayerTimes | null, f
   let earliest = Infinity
   let result: string | null = null
   for (const {prayer_times:t, friday_conflict, friday_kind} of rows) {
-    if (friday_conflict || friday_kind === 'Adhan') continue
-    if (!t || t.date !== today) continue
+    if (friday_conflict || /\b(?:adhan|azan|athan)\b/i.test(friday_kind ?? '')) continue
+    if (!t || t.date !== today || (t.friday_date && t.friday_date !== today)) continue
     for (const raw of [t.jummah1, t.jummah2, t.jummah3]) {
       const parts = raw && parseTime(raw)
       if (!parts) continue

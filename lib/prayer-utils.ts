@@ -79,7 +79,7 @@ export function getNextPrayerIndex(
 
   for (let i = 0; i < prayers.length; i++) {
     const key = prayers[i].key
-    const raw = key === 'jummah' ? (prayerTimes.jummah ?? prayerTimes.dhuhr) : prayerTimes[key]
+    const raw = prayerTimes[key]
     if (!raw) continue
     const parts = parseTime(raw)
     if (!parts) continue

@@ -1,3 +1,4 @@
+import catalog from '../data/dfw.json'
 import type { TimesOnly } from './database'
 import { normalizeTime } from './normalizeTime'
 import { validatePrayerTimes } from './validation'
@@ -8,7 +9,8 @@ export function posterTimes(id: number, date: string, sunset: number | undefined
   if(!sunset || sunset<1000 || sunset>1290) throw Error('Local sunset unavailable')
   const monthDay=date.slice(5)
   let row: [string,string,string,number,string,string] | undefined
-  if (id===15 && date >= '2026-12-01' && date <= '2027-01-10') {
+  const through = catalog.find(s=>s.id===id)?.validThrough
+  if (id===15 && date >= '2026-12-01' && through && date <= through) {
     // Two calls precede ONE service. The first adhan is at 1:30 PM.
     row=[date<='2026-12-10'?'6:15 AM':'6:30 AM','2:00 PM',date<='2026-12-20'?'4:15 PM':'4:30 PM',0,'7:30 PM','1:30 PM']
   }

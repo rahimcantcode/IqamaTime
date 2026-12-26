@@ -101,11 +101,20 @@ async function readSchedule(page: Page, s: Source, homepage = false) {
       const target = nextFriday(todayDate())
       const events = page.locator('td[data-dow="5"] li').filter({hasText:/jummah khutba/i})
       await events.first().waitFor({state:'attached',timeout:12000})
-      const starts = await events.evaluateAll(list => list.map(e=>({
+      const readEntries = () => events.evaluateAll(list => list.map(e=>({
         day: e.closest('ul')?.getAttribute('aria-labelledby')?.slice(-8),
         classes: e.className, time:e.querySelector('.time')?.firstChild?.textContent?.trim()
       })))
-      const matching=starts.filter(e=>e.day===target.replaceAll('-','') || e.classes.split(' ').includes('d'+target.replaceAll('-','')))
+      const matchDay = async () => (await readEntries()).filter(e=>e.day===target.replaceAll('-','') || e.classes.split(' ').includes('d'+target.replaceAll('-','')))
+      let matching = await matchDay()
+      if (!matching.length && target.slice(0,7) !== todayDate().slice(0,7)) {
+        const next = page.getByRole('link',{name:/next month/i}).or(page.getByRole('button',{name:/next month/i})).first()
+        if (await next.isVisible()) {
+          await next.click({timeout:4500})
+          await page.locator('td[data-dow="5"] li.d'+target.replaceAll('-','')).first().waitFor({state:'attached',timeout:6500}).catch(()=>{})
+          matching = await matchDay()
+        }
+      }
       return matching.map(e=>'Denton '+target+' khutbah '+e.time).join(' ')
     }
     await page.getByText(s.id===46 ? /all year/i : /jummah|jumu.ah/i).first().waitFor({state:'attached',timeout:12000})
@@ -193,7 +202,11 @@ async function runOne(browser: Browser, s: Source) {
       }
     }
     if(date!==todayDate()) throw Error('Dallas date changed during refresh')
-    if(!times.jummah1 && s.id!==40) console.warn('Friday service not published for',s.name)
+    if(s.fridayConflict) {
+      console.warn('Friday schedule withheld pending source agreement', s.name)
+      times = {...times, jummah1:null, jummah2:null, jummah3:null}
+    }
+    if(!times.jummah1 && !s.fridayConflict && s.id!==40) console.warn('Friday service not published for',s.name)
     await ensureMasjid({name:s.name,city:s.city,websiteUrl:s.url})
     await upsertPrayerTimes({...times,date,masjidName:s.name,sourceUrl})
     await logScrape(s.name,true,Date.now()-start)
