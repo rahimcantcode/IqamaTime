@@ -1,0 +1,38 @@
+import { setTimeout as delay } from 'node:timers/promises'
+import { readFileSync } from 'node:fs'
+const base = 'https://iqamatime-v2.vercel.app'
+const expected = Object.keys(JSON.parse(readFileSync('data/dfw-coordinates.json')))
+const today = () => new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago'}).format(new Date())
+async function read(path) {
+  const start = Date.now()
+  const response = await fetch(base+path,{redirect:'error',signal:AbortSignal.timeout(12000)})
+  if (response.status===404 && path==='/api/health') {
+    // During a manual rollout, still exercise the live DB. Never treat a 5xx as healthy.
+    const rows=JSON.parse(await read('/api/prayers'))
+    const grace=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hourCycle:'h23',timeZone:'America/Chicago'}).format(new Date())==='00'
+    const names=new Set(rows.filter(r=>r.active && r.prayer_times?.date===today()).map(r=>r.name))
+    if(!rows.length || (!grace && !expected.every(n=>names.has(n)))) throw Error('Incomplete daily coverage')
+    console.warn('::warning::Lightweight health route missing. Verified legacy prayer API directly.')
+    return JSON.stringify({ok:true,date:today(),expected:expected.length,current:names.size})
+  }
+  if (!response.ok) throw Error(path+' HTTP '+response.status)
+  const body = await response.text()
+  const ms = Date.now()-start
+  console.log(path, ms+'ms')
+  if (ms>5000) throw Error(path+' exceeded 5s')
+  return body
+}
+async function probe() {
+  const [manifest, health] = await Promise.all([read('/manifest.json'), read('/api/health')])
+  const status = JSON.parse(health)
+  if (!/iqama/i.test(JSON.parse(manifest).name) || status.ok!==true || status.date!==today() ||
+      status.expected!==expected.length) throw Error('Unexpected production response')
+  console.log(status.current,'of',status.expected,'daily schedules for',status.date)
+}
+try { await probe() }
+catch (e) {
+  console.warn('First probe failed:',e.message)
+  await delay(30000)
+  await probe()
+  console.log('Recovered on second probe')
+}

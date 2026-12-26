@@ -1,0 +1,25 @@
+name: Production uptime
+on:
+  schedule:
+    - cron: '3-59/10 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/uptime.mjs', '.github/workflows/uptime.yml']
+permissions:
+  contents: read
+concurrency:
+  group: production-uptime
+  cancel-in-progress: false
+jobs:
+  monitor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            data
+      - run: node scripts/uptime.mjs
