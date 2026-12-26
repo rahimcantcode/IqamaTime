@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [six, bridge]
+        variant: [workspace, explicit]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -26,14 +26,17 @@ jobs:
           cp package-lock.json /tmp/before.json
           npm pkg set overrides.parse5='^8.1.1' overrides.css-what='^8.1.0'
           case "${{ matrix.variant }}" in
-            six) npm pkg set overrides.domutils='^4.1.2' overrides.css-select='^6.0.0';;
-            bridge)
+            workspace|explicit)
               mkdir -p vendor/domutils
               printf '%s\n' '{"name":"domutils","version":"4.1.2-compat.1","private":true,"dependencies":{"domutils-core":"npm:domutils@^4.1.2","domhandler":"^5.0.3"}}' > vendor/domutils/package.json
               printf '%s\n' "const core=require('domutils-core')" "const {isTag,isCDATA,isText,isComment,isDocument}=require('domhandler')" "module.exports={...core,isTag,isCDATA,isText,isComment,isDocument}" > vendor/domutils/index.js
-              npm pkg set overrides.domutils='file:vendor/domutils';;
+              if [ "${{ matrix.variant }}" = "workspace" ]; then
+                npm pkg set 'workspaces[0]=vendor/domutils' 'overrides.domutils=4.1.2-compat.1'
+              else
+                npm pkg set 'dependencies.domutils=file:vendor/domutils' 'overrides.domutils=$domutils' 'dependencies.domutils-core=npm:domutils@^4.1.2'
+              fi;;
           esac
-          npm update cheerio axios domutils css-select parse5 css-what semver --ignore-scripts --package-lock-only --no-fund
+          npm update cheerio axios css-select parse5 css-what semver --ignore-scripts --package-lock-only --no-fund
           node -e "console.log('OVERRIDES '+ JSON.stringify(require('./package.json').overrides))"
           node <<'NODE'
           const prev=require('/tmp/before.json').packages, next=require('./package-lock.json').packages
@@ -41,7 +44,7 @@ jobs:
             if(JSON.stringify(prev[k])!==JSON.stringify(next[k]))console.log('LOCK_DIFF '+JSON.stringify([k,next[k]??null]))
           }
           NODE
-          npm ci --ignore-scripts
+          npm ci --ignore-scripts --fetch-retries=1
           node -e "console.log(Object.keys(require('domutils')),Object.keys(require('css-select')))"
           npm audit --omit=dev --audit-level=high || echo 'Review remaining advisories'
           npm run check
