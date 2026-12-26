@@ -5,7 +5,9 @@ on:
     branches: [main]
     paths: ['scrapers/**', 'data/dfw*.json', 'package.json', 'package-lock.json', '.github/workflows/mosque-prayers.yml']
   schedule:
-    - cron: '12 0,3 * * *'
+    - cron: '12 0 * * *'
+      timezone: 'America/Chicago'
+    - cron: '12 3 * * *'
       timezone: 'America/Chicago'
     - cron: '15 19 * * 4'
       timezone: 'America/Chicago'
