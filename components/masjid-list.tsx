@@ -1,6 +1,6 @@
 'use client'
 
-import { Navigation } from 'lucide-react'
+import { ArrowUpRight, Navigation } from 'lucide-react'
 import { MasjidIqamaTime } from '@/types'
 import { compareTimesAsc } from '@/scrapers/normalizeTime'
 import { dallasMinutes } from '@/lib/dallas-date'
@@ -49,7 +49,12 @@ export default function MasjidList({iqamaTimes, isJummah = false, accentColor}: 
         <a className="flex min-h-11 min-w-0 flex-1 flex-col justify-center" href={sourceUrl || masjid.website_url}
           target="_blank" rel="noopener noreferrer">
           <strong>{label?.full ?? masjid.name}</strong>
-          <span>{label ? label.short + ' · ' : ''}{masjid.city} · Source ↗</span>
+          <span>
+            {label ? label.short + ' · ' : ''}{masjid.city} ·{' '}
+            <span className="whitespace-nowrap">
+              Source<ArrowUpRight aria-hidden="true" size={12} className="ml-0.5 inline-block align-[-1px]" />
+            </span>
+          </span>
           {isJummah && <span>{[masjid.friday_kind,masjid.friday_venue,masjid.friday_note].filter(Boolean).join(' · ')}</span>}
           {stale && <small>Previous day · Verify with masjid</small>}
         </a>
