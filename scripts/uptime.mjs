@@ -2,6 +2,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { readFileSync } from 'node:fs'
 const base = 'https://iqamatime-v2.vercel.app'
 const expected = Object.keys(JSON.parse(readFileSync('data/dfw-coordinates.json')))
+const fridayOnly = JSON.parse(readFileSync('data/dfw.json')).filter(s=>s.adapter==='friday-only').map(s=>s.name)
 const today = () => new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago'}).format(new Date())
 async function read(path) {
   const start = Date.now()
@@ -34,6 +35,10 @@ async function checkFeed() {
   if (!/^https:\/\/iqamatime-data\.[a-z0-9-]+\.workers\.dev$/.test(origin)) throw Error('Invalid public feed configuration')
   const response = await fetch(origin+'/v1/dfw.json', {redirect:'error', signal:AbortSignal.timeout(10000)})
   if (!response.ok) throw Error('Static feed unavailable')
+  if (!/^application\/json\b/i.test(response.headers.get('content-type') ?? '') ||
+      response.headers.get('access-control-allow-origin') !== '*' ||
+      response.headers.get('x-content-type-options') !== 'nosniff' ||
+      !response.headers.get('cache-control')?.includes('must-revalidate')) throw Error('Unexpected public feed headers')
   const feed = await response.json()
   const date = today()
   const hour = new Intl.DateTimeFormat('en-GB',{timeZone:'America/Chicago',hour:'2-digit',hourCycle:'h23'}).format(new Date())
@@ -43,7 +48,9 @@ async function checkFeed() {
     return
   }
   const current = new Set(feed.schedules.filter(r=>r.prayer_times?.date===date && !r.friday_only).map(r=>r.name))
-  if (feed.date !== date || expected.some(name=>!current.has(name))) throw Error('Static schedule feed incomplete or stale')
+  const extra = new Set(feed.schedules.filter(r=>r.prayer_times?.date===date && r.friday_only===true).map(r=>r.name))
+  if (feed.date !== date || feed.schedules.length !== expected.length + fridayOnly.length ||
+      expected.some(name=>!current.has(name)) || fridayOnly.some(name=>!extra.has(name))) throw Error('Static schedule feed incomplete or stale')
   if (!feed.adhan || !feed.events) console.warn('::warning::Optional feed data missing, review origin fallback')
   console.log('Public feed verified for',date)
 }
