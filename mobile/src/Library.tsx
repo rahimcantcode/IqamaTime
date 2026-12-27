@@ -44,7 +44,10 @@ export function Library({ open }: { open: (slug: string) => void }) {
   return (
     <>
       <View style={s.spread}>
-        <Text style={s.title}>Dhikr</Text>
+        <View style={s.flex}>
+          <Text style={s.title}>Dhikr</Text>
+          <Text style={s.note}>Remembrance for your day</Text>
+        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={search ? 'Close search' : 'Search dhikr and duas'}
@@ -98,7 +101,7 @@ export function Library({ open }: { open: (slug: string) => void }) {
         </>
       )}
       <Text style={s.heading}>{q ? 'Search results' : 'Dua library'}</Text>
-      {!list.length && <Text style={s.note}>No matches found.</Text>}
+      {!list.length && <Text style={s.note}>No matches. Try a different name.</Text>}
       <View style={s.panel}>
         {list.map((c) => (
           <Pressable

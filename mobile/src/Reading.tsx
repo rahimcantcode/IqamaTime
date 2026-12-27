@@ -577,10 +577,39 @@ export function Reading({
               <View style={s.panel}>
                 {d.sequence.map((step, i) => (
                   <View key={step.id} style={[s.item, s.row]}>
-                    <Text style={[s.name, { color: gold, width: 25 }]}>{i + 1}</Text>
+                    <View
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: 14,
+                        backgroundColor: '#C8A9511F',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Text style={[s.label, { color: gold }]}>{i + 1}</Text>
+                    </View>
                     <View style={s.flex}>
-                      <Text style={s.label}>{step.title}</Text>
-                      {!!step.tag && <Text style={[s.note, { color: gold }]}>{step.tag}</Text>}
+                      <View style={[s.row, { flexWrap: 'wrap', gap: 5 }]}>
+                        <Text style={[s.label, { flexShrink: 1 }]}>{step.title}</Text>
+                        {!!step.tag && (
+                          <Text
+                            style={[
+                              styles.hint,
+                              {
+                                color: forest,
+                                backgroundColor: sage,
+                                borderRadius: 12,
+                                overflow: 'hidden',
+                                paddingHorizontal: 8,
+                                fontSize: 11,
+                              },
+                            ]}
+                          >
+                            {step.tag}
+                          </Text>
+                        )}
+                      </View>
                       <Text style={s.note}>{step.description}</Text>
                     </View>
                   </View>
@@ -602,7 +631,7 @@ export function Reading({
           {item ? (
             <Single
               item={item}
-              position={i + 1}
+              position={i > split ? i : i + 1}
               counter={counter}
               font={font}
               reduced={reduced}

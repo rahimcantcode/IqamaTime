@@ -64,7 +64,8 @@ export function useSwipe(change: (step: number) => void, threshold = 65) {
   const start = useRef<number[] | null>(null)
   return {
     onTouchStart: ({ nativeEvent: e }: GestureResponderEvent) => {
-      start.current = e.touches.length === 1 ? [e.pageX, e.pageY] : null
+      const touch = e.touches[0]
+      start.current = e.touches.length === 1 ? [touch.pageX, touch.pageY] : null
     },
     onTouchCancel: () => {
       start.current = null

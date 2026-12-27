@@ -136,7 +136,7 @@ export function Home({
   const [map, setMap] = useState(false)
   const [nearby, offer] = useState(false)
   const [extra, showExtra] = useState(false)
-  const [notice, setNotice] = useState('')
+  const [nearbySelection, setNearbySelection] = useState('')
   const today = dallasDate(now)
   const friday = today === nextFriday(today)
   const data = snapshot?.data
@@ -151,7 +151,7 @@ export function Home({
     readyForNearbyOffer(all, today)
   useEffect(() => {
     offer(false)
-    setNotice('')
+    setNearbySelection('')
   }, [offerKey])
   useEffect(() => {
     if (!canOffer) return
@@ -261,10 +261,12 @@ export function Home({
             <Text style={[s.text, s.white, { fontSize: 14 }]}>
               {!time
                 ? jummah
-                  ? 'Confirm with each masjid'
-                  : 'Adhan unavailable'
+                  ? 'No upcoming service listed'
+                  : 'Adhan time unavailable'
                 : remaining < -59
-                  ? 'Already started'
+                  ? jummah
+                    ? 'Service has started'
+                    : 'Adhan has passed'
                   : formatCountdownText(remaining)}
             </Text>
           </Hero>
@@ -343,13 +345,20 @@ export function Home({
             if (ok) {
               offer(false)
               setOnly(true)
-              setNotice('Showing ' + next.length + ' nearby masjids with current times.')
+              setNearbySelection(next.join(','))
             }
             return ok
           }}
         />
       )}
-      {!!notice && !nearby && <Text style={s.note}>{notice}</Text>}
+      {nearbySelection &&
+      nearbySelection === ids.join(',') &&
+      only &&
+      !search &&
+      !map &&
+      !nearby ? (
+        <Text style={s.note}>Showing {ids.length} nearby masjids with current times.</Text>
+      ) : null}
       {snapshot && (
         <>
           <View style={s.spread}>
@@ -384,7 +393,15 @@ export function Home({
           <View style={[s.spread, { marginTop: search || jummah ? 0 : -14 }]}>
             <Text style={s.note}>{matches.length} masjids · Central time</Text>
             {!!ids.length && (
-              <Button label={only ? 'Show all' : 'Favorites'} onPress={() => setOnly(!only)} />
+              <Button
+                label={only ? 'Show all' : 'Favorites'}
+                onPress={() => {
+                  setOnly(!only)
+                  setMap(false)
+                  setSearch(false)
+                  setQuery('')
+                }}
+              />
             )}
           </View>
           {!!checkTime && minutes(checkTime) <= minute && (
@@ -548,13 +565,18 @@ export function Schedule({ row, now, ids, save }: Saved & { row: Row; now: Date 
         strong
         onPress={() => save(fav ? ids.filter((id) => id !== row.id) : [...ids, row.id])}
       />
-      {
+      <Button
+        label="Directions in Maps"
+        icon="navigation"
+        onPress={() => directions(row, !!row.friday_only)}
+      />
+      {!!row.friday_venue && !row.friday_only && (
         <Button
-          label="Directions in Maps"
+          label="Directions to Friday venue"
           icon="navigation"
-          onPress={() => directions(row, !!row.friday_venue)}
+          onPress={() => directions(row, true)}
         />
-      }
+      )}
       {!!row.prayer_times?.source_url && row.prayer_times.source_url !== row.website_url && (
         <Button
           label="Prayer schedule source"

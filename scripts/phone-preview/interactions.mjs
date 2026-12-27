@@ -4,6 +4,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
+import library from '../../lib/dhikr-data.ts'
+import daily from '../../lib/morning-evening-adhkar.ts'
+import salah from '../../lib/post-salah-dhikr.ts'
+
 const root = resolve('mobile/dist/phone')
 const site =
   process.env.TEST_LIVE === '1' ? 'https://iqamatime-iphone.vercel.app' : 'https://preview.invalid'
@@ -50,6 +54,8 @@ await page.route('**/*', (route) => {
     assert(path.startsWith(root + '/'))
     return route.fulfill({ path })
   }
+  if (url.hostname === 'api.zippopotam.us')
+    return route.fulfill({ ...rsp, json: { places: [{ latitude: '32.90', longitude: '-96.75' }] } })
   if (url.hostname.endsWith('.supabase.co')) {
     if (req.method() === 'OPTIONS') return route.fulfill({ ...rsp, status: 204 })
     const method = url.pathname.split('/').pop()
@@ -65,6 +71,63 @@ await page.route('**/*', (route) => {
   if (req.resourceType() === 'image') return route.fulfill({ path: root + '/art/dhuhr.webp' })
   return route.abort()
 })
+async function verifyLibrary() {
+  const details = {
+    ...library.DHIKR_DETAIL_CONTENT,
+    'post-salah': salah.POST_SALAH_DHIKR_DETAIL,
+    morning: daily.MORNING_ADHKAR_DETAIL,
+    evening: daily.EVENING_ADHKAR_DETAIL,
+  }
+  const cards = [library.DHIKR_HERO_CARD, ...library.DHIKR_SECTIONS.flatMap((s) => s.cards)]
+  await page.setViewportSize({ width: 375, height: 667 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  let n = 0
+
+  await tab('Dhikr')
+  for (const c of cards) {
+    const d = details[c.id]
+    await click(
+      { 'post-salah': 'Post-salah dhikr', morning: 'Morning', evening: 'Evening' }[c.id] ?? c.title,
+    )
+    await t('Counter').waitFor()
+    await click('Read')
+    await wait(200)
+    const expected = d.items.concat(d.tasbihGroup || [])
+    const present = await page
+      .locator('[data-testid^="dhikr-"]')
+      .evaluateAll((els) =>
+        els.map((e) => ({
+          id: e.dataset.testid,
+          text: e.innerText,
+          overflow: e.scrollWidth - e.clientWidth,
+          controls: [...e.querySelectorAll('[aria-label]')].map((x) =>
+            x.getAttribute('aria-label'),
+          ),
+        })),
+      )
+    assert.equal(present.length, expected.length, c.id)
+    const normalize = (s) => s.replace(/\s+/gu, ' ').trim()
+    for (const item of expected) {
+      const p = present.find((x) => x.id === 'dhikr-' + item.id)
+      assert.ok(p, item.id)
+      assert.ok(p.overflow < 3, item.id + ' overflow')
+      for (const field of ['arabic', 'transliteration', 'translation']) {
+        if (!item[field]) continue
+        assert.ok(normalize(p.text).includes(normalize(item[field])), item.id + ' ' + field)
+      }
+      assert.ok(p.text.includes('0 / ' + item.targetCount), item.id + ' count')
+      assert.ok(
+        p.controls.some((l) => l.startsWith('Increment ')) &&
+          p.controls.some((l) => l.startsWith('Reset ')),
+      )
+      n++
+    }
+    console.log('Checked', c.id, expected.length)
+    await click('Back')
+  }
+  assert.deepEqual(failures, [])
+  console.log('Verified collections and entries', cards.length, n)
+}
 try {
   await page.goto(site + '/preview.html')
   await t('Skip').waitFor()
@@ -193,13 +256,66 @@ try {
       await t('Close flyer').waitFor({ state: 'hidden' })
     }
     await tab('Home')
-    await click('Fajr')
+    await click('DFW Masjids')
+    await page.getByLabel('DFW ZIP code').fill('75230')
+    await click('Use ZIP')
+    await t('10 favorites').waitFor()
+    await click('Back')
+    const schedules = page.getByRole('button', { name: /^Schedule for / })
+    assert.equal(await schedules.count(), 10)
+    await click('Show all')
+    await page.getByRole('button', { name: 'Search masjids' }).click()
+    await page.getByPlaceholder('Search masjid or city').fill('east plano islamic')
+    assert.equal(await schedules.count(), 1)
+    await schedules.first().click()
+    await t('Directions in Maps').waitFor()
+    await snap('schedule')
+    await click('Back')
+    await page.getByRole('button', { name: /^Fajr adhan/ }).click()
     await click('I prayed at the masjid')
     await click('Undo')
     await t('I prayed at the masjid').waitFor()
+    await click('Tasbih')
+    await t('Start Tasbih').waitFor()
+    await click('Back')
+    await t('Fajr iqama').waitFor()
+    await schedules.first().evaluate((el) => {
+      const x = el.getBoundingClientRect().left + 90
+      const dispatch = (kind, a) => {
+        const ev = new Event(kind, { bubbles: true, cancelable: true })
+        const touch = { identifier: 1, pageX: a, pageY: 300, target: el }
+        Object.defineProperties(ev, {
+          touches: { value: kind === 'touchend' ? [] : [touch] },
+          changedTouches: { value: [touch] },
+        })
+        el.dispatchEvent(ev)
+      }
+      dispatch('touchstart', x)
+      dispatch('touchmove', x - 80)
+      dispatch('touchend', x - 96)
+    })
+
+    await page
+      .getByText(/^(Dhuhr iqama|Friday services)$/)
+      .first()
+      .waitFor()
+    await snap('swipe')
+    if (await t('Dhuhr iqama').count()) await click('Jumu’ah')
+    if (JSON.parse(feed).schedules.some((x) => x.friday_only)) {
+      await page
+        .getByText(/More Friday prayers/)
+        .first()
+        .click()
+      await page
+        .getByText(/Hide Friday prayers/)
+        .first()
+        .waitFor()
+      await snap('friday')
+    }
     await click('Qibla')
     await snap('qibla')
   }
+  await verifyLibrary()
   assert.deepEqual(failures, [])
   console.log('PASS')
 } catch (err) {

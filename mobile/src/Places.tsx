@@ -1,5 +1,5 @@
 import Svg, { Circle, Path, G, Text as DialText } from 'react-native-svg'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AppState, Platform, Text, TextInput, View } from 'react-native'
 import * as Location from 'expo-location'
 import { dallasBearing, directionLabel, qiblaBearing, turnAngle } from '../../lib/qibla'
@@ -36,6 +36,13 @@ export function Nearby({
   save: (ids: string[]) => Promise<boolean>
   dismiss?: () => void
 }) {
+  const active = useRef(false)
+  useEffect(() => {
+    active.current = true
+    return () => {
+      active.current = false
+    }
+  }, [])
   const [zip, setZip] = useState('')
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
@@ -54,6 +61,7 @@ export function Nearby({
           longitude: Number(data.places[0].longitude),
         }
       }
+      if (!active.current) return
       const ids = nearestMasjids(rows, point)
       if (!(await save(ids))) {
         setNote('Your selection was not saved. Please try again.')
