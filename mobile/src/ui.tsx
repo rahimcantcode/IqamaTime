@@ -1,11 +1,26 @@
 import type { ComponentProps, ReactNode } from 'react'
-import { Alert, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import {
+  Alert,
+  Linking,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native'
 import Icon from '@expo/vector-icons/Feather'
 import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 
 export { Icon }
 export const art = {
+  window: require('../../public/art/window.webp'),
+  star: require('../../public/art/star.webp'),
+  lattice: require('../../public/art/lattice.webp'),
+  rosette: require('../../public/art/rosette.webp'),
+  irving: require('../../public/art/irving.jpg'),
+  arch: require('../../public/art/arch.webp'),
   fajr: require('../../public/art/fajr.webp'),
   dhuhr: require('../../public/art/dhuhr.webp'),
   asr: require('../../public/art/asr.webp'),
@@ -19,7 +34,7 @@ export const art = {
 }
 export const forest = '#153F35',
   muted = '#566961',
-  paper = '#FAF9F4',
+  paper = '#F8F6EF',
   sage = '#E2EDE4',
   line = '#E1E6DF',
   gold = '#946127'
@@ -39,11 +54,23 @@ export const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   spread: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 9 },
   title: { fontSize: 32, fontFamily: serif, fontWeight: '600', color: forest, letterSpacing: -1 },
-  heading: { fontSize: 23, fontFamily: serif, fontWeight: '600', color: forest, letterSpacing: -0.45 },
+  heading: {
+    fontSize: 23,
+    fontFamily: serif,
+    fontWeight: '600',
+    color: forest,
+    letterSpacing: -0.45,
+  },
   name: { fontSize: 16, fontWeight: '600', color: forest, lineHeight: 21 },
   text: { fontSize: 15, color: forest, lineHeight: 22 },
   note: { fontSize: 13, color: muted, lineHeight: 19 },
-  over: { fontSize: 11, color: gold, fontWeight: '700', letterSpacing: 1.6, textTransform: 'uppercase' },
+  over: {
+    fontSize: 11,
+    color: gold,
+    fontWeight: '700',
+    letterSpacing: 1.6,
+    textTransform: 'uppercase',
+  },
   card: {
     backgroundColor: '#fff',
     borderColor: line,

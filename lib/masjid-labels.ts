@@ -1,0 +1,17 @@
+export const MASJID_LABELS: Record<string, { short: string; full: string }> = {
+  'EPIC Masjid':                          { short: 'EPIC',   full: 'East Plano Islamic Center' },
+  'IANT':                                 { short: 'IANT',   full: 'Islamic Association of North Texas' },
+  'Islamic Center of Rowlett':            { short: 'ICR',    full: 'Islamic Center of Rowlett' },
+  'SMS Masjid of Sachse':                 { short: 'SMS',    full: 'Sachse Masjid of Sachse' },
+  'Valley Ranch Islamic Center':          { short: 'VRIC',   full: 'Valley Ranch Islamic Center' },
+  'Qalam Masjid':                          { short: 'Qalam', full: 'Qalam Masjid' },
+  'Qalam Institute':                      { short: 'Qalam',  full: 'Qalam Institute' },
+  'Islamic Association of Collin County': { short: 'IACC',   full: 'Islamic Association of Collin County' },
+  'Masjid Yaseen':                        { short: 'Yaseen', full: 'Masjid Yaseen' },
+  'American Imams Academy':               { short: 'AIA',    full: 'American Imams Academy' },
+  'Islamic Center of Irving':             { short: 'ICI',    full: 'Islamic Center of Irving' },
+  'Islamic Association of Allen':         { short: 'IAA',    full: 'Islamic Association of Allen' },
+  'McKinney Islamic Association':         { short: 'MIA',    full: 'McKinney Islamic Association' },
+  'Islamic Center of Frisco':             { short: 'ICF',    full: 'Islamic Center of Frisco' },
+  'MAS Dallas':                           { short: 'MAS',    full: 'Muslim American Society Dallas' },
+}

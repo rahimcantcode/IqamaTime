@@ -12,10 +12,12 @@
     "check": "npm run typecheck && npm test && npm run bundle"
   },
   "dependencies": {
+    "@expo-google-fonts/noto-naskh-arabic": "^0.4.5",
     "@expo/metro-runtime": "~58.0.19",
     "@expo/vector-icons": "^15.0.2",
     "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "58.1.5",
+    "expo-crypto": "~58.0.9",
     "expo-font": "~58.0.12",
     "expo-haptics": "~58.0.8",
     "expo-image": "~58.0.19",
@@ -27,6 +29,7 @@
     "react-native": "0.88.2",
     "react-native-maps": "1.29.11",
     "react-native-safe-area-context": "~5.11.1",
+    "react-native-svg": "15.16.0",
     "react-native-web": "~0.21.4"
   },
   "devDependencies": {
@@ -37,6 +40,13 @@
   "overrides": {
     "@expo/fingerprint": {
       "minimatch": "11.0.28"
+    },
+    "react-native-svg": {
+      "css-select": "7.0.0"
+    },
+    "css-select": {
+      "domutils": "4.1.2",
+      "css-what": "8.1.0"
     }
   }
 }

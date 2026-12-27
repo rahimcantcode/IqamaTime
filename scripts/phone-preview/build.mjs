@@ -11,7 +11,7 @@ const host = 'iqamatime-iphone.vercel.app'
 const base = 'https://' + host
 const out = 'mobile/dist/phone'
 const src = 'mobile/dist/preview-js'
-const read = file => JSON.parse(readFileSync(src + '/' + file, 'utf8'))
+const read = (file) => JSON.parse(readFileSync(src + '/' + file, 'utf8'))
 const { bundle, assets } = read('metadata.json').fileMetadata.ios
 const modules = createRequire(resolve('mobile/package.json'))
 const { exp } = modules('@expo/config').getConfig(resolve('mobile'), { isPublicConfig: true })
@@ -32,11 +32,16 @@ function publish(file, key, ext, contentType) {
   const hash = createHash('sha256').update(bytes).digest('base64url')
   const path = '/updates/' + hash + '.' + ext
   writeFileSync(out + path, bytes)
-  return { key: key || hash, hash, contentType, url: base + path,
-    ...(key ? { fileExtension: '.' + ext } : {}) }
+  return {
+    key: key || hash,
+    hash,
+    contentType,
+    url: base + path,
+    ...(key ? { fileExtension: '.' + ext } : {}),
+  }
 }
 
-const types = { webp: 'image/webp', ttf: 'font/ttf' }
+const types = { webp: 'image/webp', jpg: 'image/jpeg', ttf: 'font/ttf' }
 const { name, slug, sdkVersion, version, platforms, orientation, userInterfaceStyle, ios } = exp
 const manifest = {
   id: randomUUID(),
@@ -51,11 +56,21 @@ const manifest = {
   metadata: {},
   extra: {
     scopeKey: base + '/ios-js.json',
-    expoClient: { name, slug, sdkVersion, version, platforms, orientation, userInterfaceStyle, ios,
-      icon: '/icon.png', iconUrl: base + '/icon.png' }
-  }
+    expoClient: {
+      name,
+      slug,
+      sdkVersion,
+      version,
+      platforms,
+      orientation,
+      userInterfaceStyle,
+      ios,
+      icon: '/icon.png',
+      iconUrl: base + '/icon.png',
+    },
+  },
 }
-assert.equal(new Set(manifest.assets.map(a => a.key)).size, assets.length)
+assert.equal(new Set(manifest.assets.map((a) => a.key)).size, assets.length)
 for (const endpoint of ['ios-js.json', 'ios-update.json', 'manifest.json'])
   writeFileSync(out + '/' + endpoint, JSON.stringify(manifest))
 
@@ -66,13 +81,31 @@ const html = readFileSync('mobile/dist/web/index.html', 'utf8')
 const script = html.match(/src="(\/_expo\/static\/js\/web\/index-[a-f0-9]+\.js)"/)?.[1]
 assert(script)
 const web = readFileSync('mobile/dist/web' + script, 'utf8')
-  .replace(/\/assets\/node_modules\/@expo\/vector-icons\/build\/vendor\/react-native-vector-icons\/Fonts\/Feather\.[a-f0-9]+\.ttf/g, '/fonts/Feather.ttf')
-assert(web.includes('/fonts/Feather.ttf') && !web.includes('/assets/node_modules/'))
+  .replace(
+    /\/assets\/node_modules\/@expo\/vector-icons\/build\/vendor\/react-native-vector-icons\/Fonts\/Feather\.[a-f0-9]+\.ttf/g,
+    '/fonts/Feather.ttf',
+  )
+  .replace(
+    /\/assets\/node_modules\/@expo-google-fonts\/noto-naskh-arabic\/400Regular\/NotoNaskhArabic_400Regular\.[a-f0-9]+\.ttf/g,
+    '/fonts/Naskh.ttf',
+  )
+assert(
+  web.includes('/fonts/Naskh.ttf') &&
+    web.includes('/fonts/Feather.ttf') &&
+    !web.includes('/assets/node_modules/'),
+)
 const browserScript = '/web-' + createHash('sha256').update(web).digest('hex').slice(0, 16) + '.js'
 writeFileSync(out + browserScript, web)
 writeFileSync(out + '/preview.html', html.replace(script, browserScript))
 copy('public/icons/icon-512.png', 'icon.png')
-copy('mobile/node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Feather.ttf', 'fonts/Feather.ttf')
+copy(
+  'mobile/node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Feather.ttf',
+  'fonts/Feather.ttf',
+)
+copy(
+  'mobile/node_modules/@expo-google-fonts/noto-naskh-arabic/400Regular/NotoNaskhArabic_400Regular.ttf',
+  'fonts/Naskh.ttf',
+)
 copy('public/art/dhuhr.webp', 'art/dhuhr.webp')
 copy('scripts/phone-preview/index.html', 'index.html')
 copy('scripts/phone-preview/vercel.json', 'vercel.json')

@@ -23,3 +23,14 @@ export function toggle(history: History, day: string, index: number, today: stri
 export function streak(history: History, today: string) {
   return prayerStreak(today, days(today, 90)[89], Object.keys(clean(history, today)), {})
 }
+
+export function calendarWeek(today: string) {
+  const noon = Date.parse(today + 'T12:00:00Z')
+  const monday = noon - ((new Date(noon).getUTCDay() + 6) % 7) * 86400000
+  return Array.from({ length: 7 }, (_, i) =>
+    new Date(monday + i * 86400000).toISOString().slice(0, 10),
+  )
+}
+export function score(value = 0) {
+  return [1, 2, 4, 8, 16].filter((bit) => value & bit).length
+}
