@@ -3,7 +3,7 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { dallasDate } from '../lib/dallas-date'
 import { feedURL, maxBytes, readAsset } from '../lib/feed-reader'
 import { readEvents, readSchedules } from '../lib/public-origin'
-import { decodeFeed, makeFeed, publicEvents } from '../lib/public-feed'
+import { decodeFeed, makeFeed, exportEvents } from '../lib/public-feed'
 import { fetchAdhanTimes } from '../lib/adhan-times'
 
 const origin = process.env.IQAMA_FEED_ORIGIN ?? ''
@@ -21,7 +21,7 @@ async function build() {
   const date = dallasDate()
   const [rows,events,adhan] = await Promise.all([
     readSchedules(date),
-    readEvents(date).then(data => publicEvents(data,new Date())).catch(() => null),
+    readEvents(date).then(data => exportEvents(data,new Date())).catch(() => null),
     fetchAdhanTimes(),
   ])
   const now = new Date()

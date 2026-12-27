@@ -1,10 +1,11 @@
+import { exportEvents } from './public-feed'
 import { feedReader, sharedRead } from './feed-reader'
 import { readSchedules, readEvents } from './public-origin'
 import { fetchAdhanTimes } from './adhan-times'
 
 const feed = feedReader(process.env.IQAMA_FEED_ORIGIN)
 const originSchedules = sharedRead(readSchedules)
-const originEvents = sharedRead(readEvents)
+const originEvents = sharedRead(async date => exportEvents(await readEvents(date),new Date()))
 
 export async function dashboardData() {
   const snapshot = await feed()

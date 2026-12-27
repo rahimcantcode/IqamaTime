@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { randomUUID } from 'node:crypto'
 import { roster } from '../scripts/health'
 import { dallasDate } from './dallas-date'
-import { makeFeed, decodeFeed, publicEvents, publicSchedules } from './public-feed'
+import { makeFeed, decodeFeed, exportEvents, publicEvents, publicSchedules } from './public-feed'
 import { feedReader, feedURL, maxBytes, readAsset, sharedRead } from './feed-reader'
 
 const now = new Date('2026-12-27T16:00:00Z')
@@ -111,4 +111,10 @@ test('offline copy excludes private fields, yesterday and Friday times on other 
   assert.deepEqual(offlineSchedules(rows,new Date(+now+86400000)),[])
   const friday = new Date('2026-12-25T16:00:00Z')
   assert.match(JSON.stringify(offlineSchedules(fixtures(friday),friday)),/1:30 PM/)
+})
+
+test('a phone link cannot block the rest of the community feed',()=>{
+  const invalid = {...event,source_url:'tel:123'}
+  assert.deepEqual(exportEvents([invalid,event],now),publicEvents([event],now))
+  assert.throws(()=>exportEvents([invalid],now))
 })

@@ -132,3 +132,13 @@ export function decodeFeed(raw: unknown, now: Date): PublicFeed {
   }
   return makeFeed(data.schedules,data.events,data.adhan,now)
 }
+
+// A malformed listing should never prevent delivery of other public events.
+export function exportEvents(input: FeedEvent[], now: Date): FeedEvent[] {
+  if (!Array.isArray(input) || input.length > 250) throw Error('Invalid event count')
+  const events = input.flatMap(event => {
+    try { return publicEvents([event],now) } catch { return [] }
+  })
+  if (input.length && !events.length) throw Error('No valid events')
+  return events
+}
