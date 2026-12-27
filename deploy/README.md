@@ -38,3 +38,5 @@ The monitor, web reader and recovery code share Dallas deadlines. After an hour 
 Migration 007 pins lookup paths and narrows direct execution. The app uses the anonymous transport role with custom private sessions. Account entry points retain explicit execution for that role. Do not remove those grants without migrating the clients. Test both versions of the check-in function and session isolation in disposable PostgreSQL. Recheck advisor output after deployment. Supabase Auth users would require a separate permission review.
 
 The mobile audit uses an isolated test host and synthetic responses. Run the fixture steps with the environment in audit-dfw.yml. The live Nearby test separately verifies the real ZIP provider. The offline test stops only its own local server.
+
+The 04:24 Dallas private backup remains the primary job. After 05:24, successful scheduled maintenance also checks whether today's file exists. A missing file triggers the same encrypted backup and readback under the same concurrency lock. Existing files are left alone. Both paths depend on GitHub, so the separate ChatGPT reviews still matter.

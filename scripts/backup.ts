@@ -1,5 +1,5 @@
 import { writeFileSync } from 'node:fs'
-import { dallasDate } from '../lib/dallas-date'
+import { dallasDate, dallasMinutes } from '../lib/dallas-date'
 import { getSupabase } from '../scrapers/database'
 import { warningTier } from './health'
 import { openSnapshot, seal, tables, validateSnapshot, type Tables } from './snapshot'
@@ -8,6 +8,9 @@ const bucket='iqamatime-private-recovery-v1'
 const max=8*1024*1024
 const date=dallasDate()
 async function run(){
+  const catchUp = !process.argv[2] && process.env.BACKUP_IF_MISSING==='1'
+  // Allow the 04:24 Dallas job a full hour before considering a catch-up.
+  if(catchUp && dallasMinutes()<324) return
   const db=getSupabase()
   const secret=process.env.SUPABASE_SERVICE_ROLE_KEY!
   const restore=process.argv[2]
@@ -21,6 +24,14 @@ async function run(){
   const info=await storage.getBucket(bucket)
   if(info.error || info.data.public!==false) throw Error('Private bucket required')
   const store=storage.from(bucket)
+  if(catchUp) {
+    const today=await store.list('',{search:date+'.bin',limit:10})
+    if(today.error) throw Error('Cannot check backup coverage')
+    if(today.data.some(entry=>entry.name===date+'.bin')){
+      console.log('Today already has a recovery copy. No second snapshot needed.')
+      return
+    }
+  }
   async function read(file:string){
     const copy=await store.download(file)
     if(copy.error)throw Error('Snapshot download failed')
