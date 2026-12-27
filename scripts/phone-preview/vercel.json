@@ -1,0 +1,16 @@
+{
+  "headers": [
+    {"source": "/(.*)", "headers": [
+      {"key":"X-Content-Type-Options","value":"nosniff"},
+      {"key":"X-Robots-Tag","value":"noindex, nofollow"},
+      {"key":"Referrer-Policy","value":"no-referrer"},
+      {"key":"Content-Security-Policy","value":"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://iqamatime-data.abderrahimlat.workers.dev https://iqamatime-v2.vercel.app; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}
+    ]},
+    {"source": "/manifest.json", "headers": [
+      {"key":"Content-Type","value":"application/expo+json"},
+      {"key":"Cache-Control","value":"private, no-store"},
+      {"key":"expo-protocol-version","value":"0"},
+      {"key":"expo-sfv-version","value":"0"}
+    ]}
+  ]
+}
