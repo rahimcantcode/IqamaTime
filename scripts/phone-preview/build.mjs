@@ -89,8 +89,22 @@ const web = readFileSync('mobile/dist/web' + script, 'utf8')
     /\/assets\/node_modules\/@expo-google-fonts\/noto-naskh-arabic\/400Regular\/NotoNaskhArabic_400Regular\.[a-f0-9]+\.ttf/g,
     '/fonts/Naskh.ttf',
   )
+  .replace(
+    /\/assets\/node_modules\/@expo-google-fonts\/inter\/(\w+)\/Inter_\1\.[a-f0-9]+\.ttf/g,
+    (_, weight) => {
+      // Reuse the exact font already packaged for the iPhone update.
+      const font = readFileSync(
+        'mobile/node_modules/@expo-google-fonts/inter/' + weight + '/Inter_' + weight + '.ttf',
+      )
+      const hash = createHash('sha256').update(font).digest('base64url')
+      const asset = manifest.assets.find((a) => a.hash === hash)
+      assert(asset, 'Missing Inter ' + weight)
+      return new URL(asset.url).pathname
+    },
+  )
 assert(
-  web.includes('/fonts/Naskh.ttf') &&
+  web.includes('/updates/') &&
+    web.includes('/fonts/Naskh.ttf') &&
     web.includes('/fonts/Feather.ttf') &&
     !web.includes('/assets/node_modules/'),
 )

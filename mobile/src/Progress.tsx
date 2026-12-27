@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { Platform, Pressable, Text, View, StyleSheet } from 'react-native'
-import { Image } from 'expo-image'
 import Svg, { Circle } from 'react-native-svg'
 import { ALL_PRAYERS } from '../../lib/prayer-utils'
-import { art, Button, forest, Icon, muted, s, sage, gold } from './ui'
+import { MasjidPattern, Button, forest, Icon, muted, s, sage, gold } from './ui'
 import { days, calendarWeek, score, streak } from './history'
 import { nextFriday } from '../../lib/friday'
 import { ProfileCard, type Book } from './Account'
@@ -62,11 +61,7 @@ export function Progress({ today, book }: { today: string; book: Book }) {
               { backgroundColor: forest, overflow: 'hidden', paddingVertical: 22 },
             ]}
           >
-            <Image
-              source={art.lattice}
-              style={[StyleSheet.absoluteFill, { opacity: 0.075 }]}
-              contentFit="cover"
-            />
+            <MasjidPattern />
             <Ring n={n} size={82} />
             <View style={[s.flex, { gap: 6 }]}>
               <Text style={[s.label, { color: '#F4D495' }]}>

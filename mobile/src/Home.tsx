@@ -1,35 +1,44 @@
-import { useState, useEffect } from 'react'
-import { Platform, Pressable, Text, View } from 'react-native'
+import { useState, useEffect, type ReactNode } from 'react'
+import {
+  Platform,
+  Pressable,
+  Text,
+  View,
+  Modal,
+  StyleSheet,
+  KeyboardAvoidingView,
+  ScrollView,
+  useWindowDimensions,
+} from 'react-native'
 import { dallasDate, dallasMinutes } from '../../lib/dallas-date'
 import { nextFriday, upcomingFridayService } from '../../lib/friday'
 import { getHijriDate, ALL_PRAYERS, JUMMAH_META, formatCountdownText } from '../../lib/prayer-utils'
-import { mapPoint } from '../../lib/discovery'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Courtyard, h, ivory, mint, faded, rim } from './Courtyard'
 import { roster } from '../../scripts/health'
 import {
-  art,
+  MasjidPattern,
   Button,
   dateLabel,
   forest,
   gold,
-  Hero,
   Icon,
   muted,
   openURL,
   s,
-  sage,
   Search,
   stamp,
 } from './ui'
-import type { AdhanTimes } from '../../types'
+import type { AdhanTimes, PrayerKey } from '../../types'
 import { compareRows, minutes, services, type Row } from './feed'
 import type { FeedState } from './useFeed'
 import { PlacesMap } from './Map'
-import { Nearby } from './Places'
-import { useSwipe } from './Motion'
+import { Nearby, Qibla } from './Places'
+import { useSwipe, useReducedMotion } from './Motion'
 import type { Book } from './Account'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { readyForNearbyOffer } from '../../lib/nearby'
-import { discoveryRows } from '../../lib/discovery'
+import { discoveryRows, mapPoint } from '../../lib/discovery'
 import { getNextPrayerIndex, getPrayersForDay } from '../../lib/prayer-utils'
 import { MASJID_LABELS } from '../../lib/masjid-labels'
 
@@ -110,14 +119,13 @@ function Checkin({
 }
 
 export type Saved = { blocked: boolean; ids: string[]; save: (ids: string[]) => Promise<boolean> }
-export type Page = 'Qibla' | 'Masjids' | 'Schedule'
+export type Page = 'Masjids' | 'Schedule'
 export function Home({
   feed,
   book,
   guideDone,
   tasbih,
   ids,
-  show,
   choose,
 }: {
   book: Book
@@ -125,17 +133,12 @@ export function Home({
   tasbih: () => void
   feed: FeedState
   ids: string[]
-  show: (p: Page) => void
   choose: (row: Row) => void
 }) {
   const { snapshot, now, busy, refresh } = feed
   const [selected, setSelected] = useState<number | null>(null)
   const [only, setOnly] = useState(true)
-  const [query, setQuery] = useState('')
-  const [search, setSearch] = useState(false)
-  const [map, setMap] = useState(false)
   const [nearby, offer] = useState(false)
-  const [extra, showExtra] = useState(false)
   const [nearbySelection, setNearbySelection] = useState('')
   const today = dallasDate(now)
   const friday = today === nextFriday(today)
@@ -192,9 +195,6 @@ export function Home({
   const index = selected ?? next
   function select(i: number) {
     setSelected(i === next ? null : i)
-    setMap(false)
-    setQuery('')
-    setSearch(false)
   }
   const swipe = useSwipe((step) => {
     const onRail = index === 5 ? 1 : index
@@ -211,103 +211,80 @@ export function Home({
     timeZone: 'America/Chicago',
     month: 'short',
     day: 'numeric',
-    year: 'numeric',
   })
-  const term = query.trim().toLowerCase()
-  const include = (row: Row) =>
-    [row.name, row.city, MASJID_LABELS[row.name]?.full, MASJID_LABELS[row.name]?.short]
-      .join(' ')
-      .toLowerCase()
-      .includes(term)
-  const matches = compareRows(search || map ? all : rows, p.key, now).filter(
-    ({ row }) => !row.friday_only && include(row),
-  )
-  const fridayOnly = jummah
-    ? compareRows(all, p.key, now).filter(({ row }) => row.friday_only && include(row))
-    : []
-  const chosen = jummah ? matches.concat(extra || !!term ? fridayOnly : []) : matches
-  const places = map ? discoveryRows(all, p.key, now).filter(({ row }) => include(row)) : []
+  const clockLabel = jummah ? 'Listed service' : 'Today’s adhan'
+  const clockNote = !time
+    ? jummah
+      ? 'No upcoming service listed'
+      : 'Adhan time unavailable'
+    : remaining < -59
+      ? jummah
+        ? 'Service has started'
+        : 'Adhan has passed'
+      : formatCountdownText(remaining)
+  const matches = compareRows(rows, p.key, now)
+    .filter(({ row }) => !row.friday_only)
+    .sort((a, b) => minutes(a.times[0]?.value) - minutes(b.times[0]?.value))
   const firstFriday = friday
     ? rows.flatMap((row) => services(row, 'jummah', now)).sort((a, b) => minutes(a) - minutes(b))[0]
     : null
   const checkTime = jummah ? firstFriday : time
+  const [panel, present] = useState<'select' | 'map' | null>(null)
+  const [expanded, expand] = useState(false)
+  const { width } = useWindowDimensions()
+  const compact = width < 375
+  const close = () => present(null)
   return (
     <>
-      <View style={s.spread}>
-        <Text style={[s.title, { flexShrink: 1 }]}>IqamaTime</Text>
-        <Button icon="list" label="DFW Masjids" onPress={() => show('Masjids')} />
+      <View style={[s.spread, { gap: 8 }]}>
+        <View style={[s.row, { gap: 8, flexShrink: 1 }]}>
+          <View style={h.arch} />
+          <Text
+            accessibilityRole="header"
+            adjustsFontSizeToFit
+            numberOfLines={1}
+            style={[h.brand, { fontSize: width <= 350 ? 24 : 28 }]}
+          >
+            IqamaTime
+          </Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="DFW Masjids"
+          onPress={() => present('select')}
+          style={({ pressed }) => [
+            h.action,
+            {
+              borderRadius: 30,
+              backgroundColor: pressed ? '#cedfd4' : mint,
+              borderColor: '#153f3526',
+              gap: 6,
+              paddingHorizontal: compact ? 8 : 13,
+            },
+          ]}
+        >
+          {!compact && <Icon name="list" size={16} color={forest} />}
+          <Text style={h.actionText}>DFW Masjids</Text>
+          <Icon name="chevron-down" size={14} color={forest} />
+        </Pressable>
       </View>
-      <Text style={[s.note, { marginTop: -9 }]}>
-        {dateLabel(now)} · {stamp(now)} CT
+      <Text style={h.date}>
+        {dateLabel(now)} · {stamp(now)}
       </Text>
       {snapshot ? (
-        <>
-          <Hero source={art[p.key]}>
-            <Text style={[s.over, { color: '#F5DDAA' }]}>
-              {jummah
-                ? service
-                  ? 'Next listed service'
-                  : 'Jumu’ah'
-                : index === next && remaining > 0
-                  ? 'Next adhan'
-                  : 'Today’s adhan'}
-            </Text>
-            <Text style={[s.name, s.white, { fontSize: 20, lineHeight: 27 }]}>
-              {jummah ? 'Friday services' : p.displayName}
-            </Text>
-            <Text style={[s.title, s.white, { fontSize: time ? 39 : 25 }]}>
-              {time ?? (jummah ? label : 'See iqamas')}
-            </Text>
-            <Text style={[s.text, s.white, { fontSize: 14 }]}>
-              {!time
-                ? jummah
-                  ? 'No upcoming service listed'
-                  : 'Adhan time unavailable'
-                : remaining < -59
-                  ? jummah
-                    ? 'Service has started'
-                    : 'Adhan has passed'
-                  : formatCountdownText(remaining)}
-            </Text>
-          </Hero>
-          <Text style={[s.note, s.center, { fontSize: 12 }]}>{getHijriDate()}</Text>
-          <View style={[s.row, { gap: 3 }]}>
-            {rail.map((prayer, pos) => {
-              const i = friday && pos === 1 ? 5 : pos
-              const at = i === 5 ? service : data?.adhan?.[prayer.key as keyof AdhanTimes]
-              return (
-                <Pressable
-                  accessibilityRole="button"
-                  key={prayer.key}
-                  accessibilityLabel={prayer.displayName + ' adhan ' + (at ?? 'unavailable')}
-                  accessibilityState={{ selected: i === index }}
-                  onPress={() => select(i)}
-                  style={[
-                    s.flex,
-                    {
-                      alignItems: 'center',
-                      paddingVertical: 11,
-                      borderRadius: 15,
-                      gap: 5,
-                      backgroundColor: i === index ? forest : sage,
-                    },
-                  ]}
-                >
-                  <Text
-                    adjustsFontSizeToFit
-                    numberOfLines={1}
-                    style={[s.note, { fontSize: 12 }, i === index && s.white]}
-                  >
-                    {prayer.displayName}
-                  </Text>
-                  <Text style={[s.label, i === index && s.white]}>
-                    {at?.replace(/ [AP]M$/, '') ?? 'N/A'}
-                  </Text>
-                </Pressable>
-              )
-            })}
-          </View>
-        </>
+        <Courtyard
+          prayer={p.key}
+          name={p.displayName}
+          time={time}
+          label={
+            index === next && remaining > 0
+              ? jummah
+                ? 'Next listed service'
+                : 'Next adhan'
+              : clockLabel
+          }
+          remaining={clockNote}
+        />
       ) : (
         <View style={s.card}>
           <Text style={s.name}>
@@ -317,25 +294,66 @@ export function Home({
           <Button label="Refresh" disabled={busy} onPress={refresh} />
         </View>
       )}
-      <View style={[s.spread, { flexWrap: 'wrap', gap: 6 }]}>
-        <Button icon="compass" label="Qibla" onPress={() => show('Qibla')} />
-        <Button label="Nearby" icon="map-pin" onPress={() => offer(!nearby)} />
-        <Button
-          label={friday ? 'Dhuhr' : 'Jumu’ah'}
-          icon="calendar"
-          strong={friday ? index === 1 : jummah}
-          onPress={() => select(friday ? (index === 1 ? next : 1) : jummah ? next : 5)}
-        />
-        {selected !== null && (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setSelected(null)}
-            style={{ paddingVertical: 12 }}
-          >
-            <Text style={s.label}>Auto</Text>
-          </Pressable>
-        )}
-      </View>
+      <Text testID="hijri-date" style={h.hijri}>
+        {getHijriDate()}
+      </Text>
+      <Qibla />
+      {snapshot && (
+        <>
+          <View style={h.rail}>
+            {rail.map((prayer, pos) => {
+              const i = friday && pos === 1 ? 5 : pos
+              const at = i === 5 ? service : data?.adhan?.[prayer.key as keyof AdhanTimes]
+              const active = i === index
+              return (
+                <Pressable
+                  key={prayer.key}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    prayer.displayName + (i === 5 ? ' service ' : ' adhan ') + (at ?? 'unavailable')
+                  }
+                  accessibilityState={{ selected: active }}
+                  aria-pressed={Platform.OS === 'web' ? active : undefined}
+                  onPress={() => select(i)}
+                  style={({ pressed }) => [
+                    h.prayer,
+                    active && { borderColor: '#C9A951' },
+                    pressed && { opacity: 0.8 },
+                  ]}
+                >
+                  <MasjidPattern />
+                  {active && (
+                    <View
+                      pointerEvents="none"
+                      style={[
+                        StyleSheet.absoluteFill,
+                        { borderRadius: 13, borderWidth: 1.5, borderColor: '#C9A951' },
+                      ]}
+                    />
+                  )}
+                  <Text
+                    adjustsFontSizeToFit
+                    numberOfLines={1}
+                    style={[
+                      h.actionText,
+                      {
+                        fontSize: Math.min(13, Math.max(10.4, width * 0.0298)),
+                        lineHeight: Math.min(20, Math.max(16, width * 0.045)),
+                      },
+                      { color: active ? '#F4D495' : '#fff' },
+                    ]}
+                  >
+                    {prayer.displayName}
+                  </Text>
+                  <Text adjustsFontSizeToFit numberOfLines={1} style={h.time}>
+                    {at?.replace(/\s*[AP]M$/i, '') ?? 'N/A'}
+                  </Text>
+                </Pressable>
+              )
+            })}
+          </View>
+        </>
+      )}
       {nearby && (
         <Nearby
           rows={all}
@@ -351,173 +369,410 @@ export function Home({
           }}
         />
       )}
-      {nearbySelection &&
-      nearbySelection === ids.join(',') &&
-      only &&
-      !search &&
-      !map &&
-      !nearby ? (
-        <Text style={s.note}>Showing {ids.length} nearby masjids with current times.</Text>
-      ) : null}
-      {snapshot && (
-        <>
-          <View style={s.spread}>
-            <Text style={[s.heading, s.flex]}>{title}</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Search masjids"
-              style={[s.circle, { height: 44, width: 44 }]}
-              onPress={() => {
-                setQuery('')
-                setSearch(!search)
+      <View style={[s.spread, { flexWrap: 'wrap', rowGap: 0 }]}>
+        {!nearby && (
+          <Pressable accessibilityRole="button" style={h.quick} onPress={() => offer(true)}>
+            <Icon name="map-pin" size={16} color="#38593f" />
+            <Text
+              style={{
+                fontFamily: 'InterRegular',
+                fontSize: width < 375 ? 14 : 16,
+                color: '#38593f',
               }}
             >
-              <Icon color={forest} size={18} name={search ? 'x' : 'search'} />
-            </Pressable>
-            {Platform.OS === 'ios' && (
-              <Button
-                label={map ? 'List' : 'Map'}
-                icon={map ? 'list' : 'map'}
-                onPress={() => setMap(!map)}
-              />
-            )}
-          </View>
-          {jummah && (
-            <Text style={s.note}>
-              Friday, {label} · Confirm the khutbah and service time with the organizer.
+              Nearby masjids
             </Text>
+          </Pressable>
+        )}
+        {snapshot && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded }}
+            style={[
+              h.quick,
+              expanded && {
+                width: '100%',
+                backgroundColor: ivory,
+                paddingHorizontal: 13,
+                borderTopLeftRadius: 16,
+                borderTopRightRadius: 16,
+              },
+            ]}
+            onPress={() => expand(!expanded)}
+          >
+            <Text style={[h.actionText, { color: '#22352a' }]}>Jumu’ah · {label}</Text>
+            <Icon name={expanded ? 'chevron-up' : 'chevron-down'} size={13} color={forest} />
+          </Pressable>
+        )}
+      </View>
+      {!!nearbySelection && nearbySelection === ids.join(',') && only && !nearby && (
+        <Text style={s.note}>Showing {ids.length} nearby masjids with current times.</Text>
+      )}
+      {snapshot && (
+        <>
+          {expanded && (
+            <FridayList
+              rows={rows}
+              all={all}
+              now={now}
+              friday={friday}
+              selectDhuhr={() => {
+                select(1)
+                expand(false)
+              }}
+            />
           )}
-          {(search || map) && (
-            <Search value={query} onChange={setQuery} label="Search masjid or city" />
-          )}
-          <View style={[s.spread, { marginTop: search || jummah ? 0 : -14 }]}>
-            <Text style={s.note}>{matches.length} masjids · Central time</Text>
-            {!!ids.length && (
-              <Button
-                label={only ? 'Show all' : 'Favorites'}
-                onPress={() => {
-                  setOnly(!only)
-                  setMap(false)
-                  setSearch(false)
-                  setQuery('')
-                }}
-              />
-            )}
+          <View style={[s.spread, { paddingVertical: 8 }]}>
+            <Text accessibilityRole="header" style={h.heading}>
+              {title}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Map"
+              onPress={() => present('map')}
+              style={({ pressed }) => [h.action, pressed && { backgroundColor: mint }]}
+            >
+              <Icon name="map" size={17} color={forest} />
+              <Text style={h.actionText}>Map</Text>
+            </Pressable>
           </View>
           {!!checkTime && minutes(checkTime) <= minute && (
-            <Checkin
-              key={offerKey + p.key}
-              book={book}
-              day={today}
-              index={index}
-              label={p.displayName}
-              adhan={checkTime}
-              tasbih={tasbih}
-            />
+            <View style={{ marginTop: 6, marginBottom: 11 }}>
+              <Checkin
+                key={offerKey + p.key}
+                book={book}
+                day={today}
+                index={index}
+                label={p.displayName}
+                adhan={checkTime}
+                tasbih={tasbih}
+              />
+            </View>
           )}
-          {map && (
-            <PlacesMap
-              choose={choose}
-              items={places.filter((p) => !!p.point).map(({ row, time }) => ({ row, time }))}
-            />
-          )}
-          {jummah && !!fridayOnly.length && !term && (
-            <Button
-              label={
-                (extra ? 'Hide' : 'More') + ' Friday prayers in DFW (' + fridayOnly.length + ')'
-              }
-              onPress={() => showExtra(!extra)}
-            />
-          )}
-          {!chosen.length && <Text style={s.note}>No matches in this list.</Text>}
-          <View style={s.panel} {...swipe}>
-            {chosen.map(({ row, times }) => {
+          <View {...swipe}>
+            {matches.map(({ row, times }) => {
               const alias = MASJID_LABELS[row.name]
               const past = times.length > 0 && times.every((t) => t.past)
               const source = row.prayer_times?.source_url || row.website_url
               return (
-                <View key={row.id} style={[s.item, { paddingHorizontal: 12, gap: 2 }]}>
-                  <View style={[s.row, { gap: 6 }]}>
-                    <View style={s.flex}>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={'Schedule for ' + row.name}
-                        onPress={() => choose(row)}
-                        style={{ minHeight: 40, justifyContent: 'center' }}
-                      >
-                        <Text style={[s.label, past && s.dim, { lineHeight: 20 }]}>
-                          {alias?.full ?? row.name}
-                        </Text>
-                      </Pressable>
-                      <Pressable
-                        accessibilityRole="link"
-                        accessibilityLabel={'Source for ' + row.name}
-                        onPress={() => openURL(source)}
-                        hitSlop={{ bottom: 6 }}
-                        style={{ minHeight: 30 }}
-                      >
-                        <Text style={[s.note, { fontSize: 12 }]}>
-                          {alias ? alias.short + ' · ' : ''}
-                          {row.city} ·{' '}
-                          <Text style={{ textDecorationLine: 'underline' }}>Source ↗</Text>
-                        </Text>
-                      </Pressable>
-                    </View>
+                <View key={row.id} style={h.entry}>
+                  <View style={[s.flex, { minHeight: 44, justifyContent: 'center', gap: 3 }]}>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={'Times for ' + row.name}
+                      accessibilityLabel={'Schedule for ' + row.name}
+                      hitSlop={{ top: 10 }}
                       onPress={() => choose(row)}
-                      style={{
-                        alignItems: 'flex-end',
-                        justifyContent: 'center',
-                        minHeight: 46,
-                        gap: 4,
-                      }}
                     >
-                      {times.length ? (
-                        times.map((t, i) => (
-                          <View key={i} style={{ alignItems: 'flex-end' }}>
-                            <Text style={[s.price, t.past && s.dim]}>{t.value}</Text>
-                            {t.past && (
-                              <Text style={[s.note, { fontSize: 10, lineHeight: 12 }]}>Past</Text>
-                            )}
-                          </View>
-                        ))
-                      ) : (
-                        <Text style={s.note}>Not listed</Text>
-                      )}
+                      <Text style={[h.name, past && h.past]}>{alias?.full ?? row.name}</Text>
                     </Pressable>
                     <Pressable
-                      accessibilityLabel={'Directions to ' + row.name}
                       accessibilityRole="link"
-                      style={s.circle}
-                      onPress={() => directions(row, jummah)}
+                      accessibilityLabel={'Source for ' + row.name}
+                      onPress={() => openURL(source)}
+                      hitSlop={{ bottom: 10 }}
                     >
-                      <Icon name="navigation" color={forest} size={17} />
+                      <Text style={[h.source, past && h.past]}>
+                        {alias ? alias.short + ' · ' : ''}
+                        {row.city} · Source{' '}
+                        <Icon name="arrow-up-right" size={12} color={past ? faded : '#59645e'} />
+                      </Text>
                     </Pressable>
+                    {jummah && (
+                      <Text style={[h.source, past && h.past]}>
+                        {[row.friday_kind, row.friday_venue, row.friday_note]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </Text>
+                    )}
                   </View>
-                  {jummah && (
-                    <Text style={[s.note, { color: gold }]}>
-                      {[
-                        row.friday_only ? 'Friday only' : null,
-                        row.friday_kind ?? 'Service',
-                        row.friday_venue,
-                        row.friday_note,
-                        row.prayer_times?.friday_date && row.prayer_times.friday_date !== today
-                          ? 'From ' + row.prayer_times.friday_date
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </Text>
-                  )}
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={'Times for ' + row.name}
+                    onPress={() => choose(row)}
+                    style={{
+                      alignItems: 'flex-end',
+                      justifyContent: 'center',
+                      minHeight: 44,
+                      gap: 4,
+                    }}
+                  >
+                    {times.length ? (
+                      times.map((t, i) => (
+                        <View key={i} style={{ alignItems: 'flex-end' }}>
+                          <Text style={[h.price, t.past && h.past]}>{t.value}</Text>
+                          {t.past && (
+                            <Text style={[h.past, { fontSize: 10.5, lineHeight: 12 }]}>Past</Text>
+                          )}
+                        </View>
+                      ))
+                    ) : (
+                      <Text style={h.source}>Not listed</Text>
+                    )}
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="link"
+                    accessibilityLabel={'Directions to ' + row.name}
+                    onPress={() => directions(row, jummah)}
+                    style={[h.directions, past && { backgroundColor: '#ebece6' }]}
+                  >
+                    <Icon name="navigation" size={17} color={past ? faded : forest} />
+                  </Pressable>
                 </View>
               )
             })}
           </View>
         </>
       )}
+      {panel === 'select' && (
+        <HomeSheet title="Select masjids" close={close}>
+          <Masjids
+            rows={all}
+            ids={ids}
+            blocked={book.blocked}
+            save={async (ids) => {
+              const ok = await book.save(ids)
+              if (ok) setOnly(true)
+              return ok
+            }}
+            filter={only}
+            onFilter={() => setOnly(!only)}
+            auto={selected === null ? undefined : () => setSelected(null)}
+          />
+          {!!book.error && <Text style={[s.warn, s.note]}>{book.error}</Text>}
+        </HomeSheet>
+      )}
+      {panel === 'map' && (
+        <Discovery
+          rows={all}
+          prayer={p.key}
+          title={title}
+          now={now}
+          close={close}
+          choose={(row) => {
+            close()
+            choose(row)
+          }}
+        />
+      )}
     </>
+  )
+}
+
+function FridayList({
+  rows,
+  all,
+  now,
+  friday,
+  selectDhuhr,
+}: {
+  rows: Row[]
+  all: Row[]
+  now: Date
+  friday: boolean
+  selectDhuhr: () => void
+}) {
+  const [extra, showExtra] = useState(false)
+  const other = all.filter((r) => r.friday_only)
+  const entry = (row: Row) => {
+    const times = services(row, 'jummah', now)
+    const from = row.prayer_times?.friday_date
+    return (
+      <View style={h.entry} key={row.id}>
+        <Pressable style={s.flex} accessibilityRole="link" onPress={() => openURL(row.website_url)}>
+          <Text style={[s.label, { textDecorationLine: 'underline' }]}>{row.name}</Text>
+          <Text style={s.note}>
+            {[row.city, row.friday_venue, row.friday_note].filter(Boolean).join(' · ')}
+          </Text>
+        </Pressable>
+        <View style={{ alignItems: 'flex-end', maxWidth: '45%' }}>
+          {!!times.length && <Text style={s.note}>{row.friday_kind ?? 'Service'}</Text>}
+          <Text style={[s.label, { textAlign: 'right' }]}>
+            {times.length ? times.join('\n') : 'Check website'}
+          </Text>
+          {from && from !== dallasDate(now) && (
+            <Text style={[s.note, { color: gold }]}>From {from}</Text>
+          )}
+        </View>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={'Friday directions to ' + row.name}
+          onPress={() => directions(row, true)}
+          style={h.directions}
+        >
+          <Icon name="navigation" size={17} color={forest} />
+        </Pressable>
+      </View>
+    )
+  }
+  return (
+    <View
+      style={{
+        backgroundColor: ivory,
+        padding: 13,
+        borderBottomLeftRadius: 16,
+        borderBottomRightRadius: 16,
+      }}
+    >
+      <Text style={s.note}>
+        Confirm khutbah and prayer start times with the masjid before leaving.
+      </Text>
+      {friday && <Button label="Dhuhr" onPress={selectDhuhr} />}
+      {rows.filter((row) => !row.friday_only).map(entry)}
+      {other.length > 0 && (
+        <Button
+          label={(extra ? 'Hide' : 'More') + ' Friday prayers in DFW (' + other.length + ')'}
+          onPress={() => showExtra(!extra)}
+        />
+      )}
+      {extra && other.map(entry)}
+    </View>
+  )
+}
+function HomeSheet({
+  title,
+  close,
+  children,
+  action,
+}: {
+  title: string
+  close: () => void
+  children: ReactNode
+  action?: ReactNode
+}) {
+  const reduced = useReducedMotion()
+  const insets = useSafeAreaInsets()
+  return (
+    <Modal visible transparent animationType={reduced ? 'none' : 'fade'} onRequestClose={close}>
+      <KeyboardAvoidingView
+        style={{
+          flex: 1,
+          justifyContent: 'flex-end',
+          alignItems: 'center',
+          backgroundColor: 'rgba(0,0,0,.28)',
+        }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <Pressable style={StyleSheet.absoluteFill} accessible={false} onPress={close} />
+        <View
+          accessibilityViewIsModal
+          onAccessibilityEscape={close}
+          style={{
+            maxHeight: '88%',
+            width: '100%',
+            maxWidth: 672,
+            backgroundColor: ivory,
+            borderTopLeftRadius: 32,
+            borderTopRightRadius: 32,
+            paddingTop: 12,
+          }}
+        >
+          <View
+            style={{
+              height: 4,
+              width: 40,
+              borderRadius: 3,
+              backgroundColor: rim,
+              alignSelf: 'center',
+            }}
+          />
+          <View style={[s.spread, { paddingHorizontal: 20, paddingVertical: 10 }]}>
+            <Text accessibilityRole="header" style={[h.heading, s.flex]}>
+              {title}
+            </Text>
+            {action}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={'Close ' + title}
+              onPress={close}
+              style={h.directions}
+            >
+              <Icon name="x" size={19} color={forest} />
+            </Pressable>
+          </View>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{
+              paddingHorizontal: 20,
+              paddingBottom: Math.max(insets.bottom, 24),
+              gap: 12,
+            }}
+          >
+            {children}
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  )
+}
+
+function matchesTerm(row: Row, q: string) {
+  return [row.name, row.city, MASJID_LABELS[row.name]?.full, MASJID_LABELS[row.name]?.short]
+    .join(' ')
+    .toLowerCase()
+    .includes(q.trim().toLowerCase())
+}
+
+function Discovery({
+  rows,
+  prayer,
+  title,
+  now,
+  close,
+  choose,
+}: {
+  rows: Row[]
+  prayer: PrayerKey
+  title: string
+  now: Date
+  close: () => void
+  choose: (row: Row) => void
+}) {
+  const [query, setQuery] = useState('')
+  const [list, toggle] = useState(Platform.OS !== 'ios')
+  const results = discoveryRows(rows, prayer, now).filter(({ row }) => matchesTerm(row, query))
+  const mapped = results.filter((p) => !!p.point)
+  const asList = list || !mapped.length
+  return (
+    <HomeSheet
+      title="Discover"
+      close={close}
+      action={
+        Platform.OS === 'ios' && mapped.length > 0 ? (
+          <Button
+            label={list ? 'Map' : 'List'}
+            icon={list ? 'map' : 'list'}
+            onPress={() => toggle(!list)}
+          />
+        ) : null
+      }
+    >
+      <Search label="Search masjid or city" value={query} onChange={setQuery} />
+      <Text style={s.note}>
+        {title} · {asList ? results.length : mapped.length} masjids{asList ? '' : ' on map'}
+      </Text>
+      {!asList ? (
+        <PlacesMap items={mapped} choose={choose} />
+      ) : results.length ? (
+        results.map(({ row, time }) => (
+          <Pressable
+            key={row.id}
+            accessibilityRole="button"
+            accessibilityLabel={'Explore ' + row.name}
+            onPress={() => choose(row)}
+            style={h.entry}
+          >
+            <View style={s.flex}>
+              <Text style={h.name}>{row.name}</Text>
+              <Text style={h.source}>{row.city}</Text>
+            </View>
+            <Text style={[h.price, time === 'Past' && h.past]}>{time}</Text>
+            <Icon name="chevron-right" size={15} color={forest} />
+          </Pressable>
+        ))
+      ) : (
+        <Text style={s.note}>No matches. Try another city.</Text>
+      )}
+    </HomeSheet>
   )
 }
 
@@ -594,52 +849,72 @@ export function Schedule({ row, now, ids, save, blocked }: Saved & { row: Row; n
   )
 }
 
-export function Masjids({ rows, ids, save, blocked }: Saved & { rows: Row[] }) {
+export function Masjids({
+  rows,
+  ids,
+  save,
+  blocked,
+  filter,
+  onFilter,
+  auto,
+}: Saved & { rows: Row[]; filter?: boolean; onFilter?: () => void; auto?: () => void }) {
   const [q, setQ] = useState('')
+  const matches = rows.filter((r) => matchesTerm(r, q))
   return (
     <>
-      <Nearby rows={rows} save={save} />
       <View style={s.spread}>
-        <Text style={s.heading}>{ids.length} favorites</Text>
+        <Text style={[s.over, s.flex]}>Favorite masjids</Text>
         {!!ids.length && <Button disabled={blocked} label="Clear" onPress={() => save([])} />}
       </View>
       <Text style={s.note}>
-        Select the masjids to show on Home. Keep this list empty to see all.
+        {ids.length ? ids.length + ' favorites' : 'Showing all masjids. Tap to filter.'}
       </Text>
-      <Search value={q} onChange={setQ} label="Search by city or name" />
-      {!rows.some((r) =>
-        (r.name + ' ' + r.city).toLowerCase().includes(q.toLowerCase().trim()),
-      ) && <Text style={s.note}>No matches. Try another name.</Text>}
-      <View style={s.panel}>
-        {rows
-          .filter((r) => (r.name + ' ' + r.city).toLowerCase().includes(q.toLowerCase().trim()))
-          .map((r) => {
-            const selected = ids.includes(r.id)
-            return (
-              <Pressable
-                key={r.id}
-                disabled={blocked}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: selected }}
-                style={[s.item, s.spread]}
-                onPress={() => save(selected ? ids.filter((x) => x !== r.id) : [...ids, r.id])}
-              >
-                <View style={s.flex}>
-                  <Text style={s.name}>{r.name}</Text>
-                  <Text style={s.note}>
-                    {r.city}
-                    {r.friday_only ? ' · Friday only' : ''}
-                  </Text>
-                </View>
-                <Icon
-                  name={selected ? 'check-circle' : 'circle'}
-                  size={22}
-                  color={selected ? forest : muted}
-                />
-              </Pressable>
-            )
-          })}
+      {onFilter && !!ids.length && (
+        <Button label={filter ? 'Show all' : 'Favorites'} onPress={onFilter} />
+      )}
+      {auto && <Button label="Follow next prayer automatically" onPress={auto} />}
+      <Search value={q} onChange={setQ} label="Search masjid or city" />
+      {!matches.length && <Text style={s.note}>No matches. Try another name.</Text>}
+      <View style={{ gap: 8 }}>
+        {matches.map((r) => {
+          const selected = !ids.length || ids.includes(r.id)
+          return (
+            <Pressable
+              key={r.id}
+              disabled={blocked}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: selected }}
+              style={[
+                s.spread,
+                {
+                  backgroundColor: '#F4F1EA',
+                  borderWidth: 1,
+                  borderColor: rim,
+                  borderRadius: 19,
+                  padding: 16,
+                  minHeight: 70,
+                },
+              ]}
+              onPress={() => save(selected ? ids.filter((x) => x !== r.id) : [...ids, r.id])}
+            >
+              <View style={s.flex}>
+                <Text style={h.actionText}>{r.name}</Text>
+                <Text style={s.note}>
+                  {r.city}
+                  {r.friday_only ? ' · Friday only' : ''}
+                </Text>
+              </View>
+              <Icon
+                name={selected ? 'check-circle' : 'circle'}
+                size={22}
+                color={selected ? forest : muted}
+              />
+            </Pressable>
+          )
+        })}
       </View>
+      <Nearby rows={rows} save={save} />
+      <Text style={[s.note, s.center]}>IqamaTime · Refreshed daily after midnight CT</Text>
     </>
   )
 }
