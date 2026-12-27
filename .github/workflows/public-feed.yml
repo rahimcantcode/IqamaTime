@@ -2,7 +2,7 @@ name: Publish public schedules
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/public-feed.yml', 'deploy/wrangler.json', 'deploy/package-lock.json']
+    paths: ['.github/workflows/public-feed.yml', 'scripts/publish-public-data.ts', 'deploy/wrangler.json', 'deploy/package-lock.json']
   workflow_dispatch:
   workflow_run:
     workflows: ['Scrape Prayer Times', 'Scrape Community Events', 'Daily maintenance']

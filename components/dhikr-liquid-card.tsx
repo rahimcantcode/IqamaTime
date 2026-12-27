@@ -5,6 +5,7 @@ import { motion } from 'framer-motion'
 import { RotateCcw } from 'lucide-react'
 import type { RepeatableItem } from '@/lib/dhikr-data'
 import DhikrText from './dhikr-text'
+import { useHydrated } from '@/hooks/useHydrated'
 
 interface Props {
   item: RepeatableItem
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export default function DhikrLiquidCard({ item, mode, position }: Props) {
+  const ready = useHydrated()
   const [count, setCount] = useState(0)
   const cardRef = useRef<HTMLElement | null>(null)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -70,7 +72,7 @@ export default function DhikrLiquidCard({ item, mode, position }: Props) {
         <DhikrText item={item} />
         <div className="flex min-h-11 items-center justify-between gap-3 border-t pt-4" style={{ borderColor: 'var(--border)' }}>
           <span className="text-xs font-medium" style={{ color: completed ? 'var(--accent-dark)' : 'var(--text-muted)' }} aria-live="polite">
-            {completed ? '✓ Complete' : mode === 'interactive' ? 'Tap card to count' : 'Your count'}
+            {!ready ? 'Loading counter…' : completed ? '✓ Complete' : mode === 'interactive' ? 'Tap card to count' : 'Your count'}
           </span>
           <div className="flex items-center gap-3">
             <button
@@ -95,7 +97,7 @@ export default function DhikrLiquidCard({ item, mode, position }: Props) {
           type="button"
           className="dhikr-count-button absolute inset-0 z-20 w-full cursor-pointer"
           onClick={increment}
-          disabled={completed}
+          disabled={!ready || completed}
           aria-label={`${item.transliteration} counter, ${count} of ${item.targetCount} completed.`}
         />
       )}
