@@ -9,15 +9,14 @@ import Discovery from './discovery'
 
 interface Props {
   cards: PrayerCardData[]
-  initialIndex: number
+  active: number
+  onSelect: (index: number) => void
   all: MasjidWithPrayers[]
   now: Date
   children: ReactNode
 }
 
-export default function PrayerFocusRail({ cards, initialIndex, all, now, children }: Props) {
-  const [selected, select] = useState<number | null>(null)
-  const active = selected ?? initialIndex
+export default function PrayerFocusRail({ cards, active, onSelect, all, now, children }: Props) {
   const { prayer, adhanTime, iqamaTimes } = cards[active]
   const target = adhanTime && timeStrToDate(adhanTime, now)
   const friday = prayer.key === 'jummah'
@@ -25,7 +24,7 @@ export default function PrayerFocusRail({ cards, initialIndex, all, now, childre
   return <>
     <div className="prayer-switch" role="group" aria-label="Compare prayer times">
       {cards.map(({prayer: p, adhanTime: time}, i) =>
-        <button key={p.key} aria-pressed={active === i} onClick={() => select(i === initialIndex ? null : i)}
+        <button key={p.key} aria-pressed={active === i} onClick={() => onSelect(i)}
           aria-label={p.displayName + (p.key === 'jummah' ? ' service, ' : ' adhan, ') + (time || 'unavailable')}>
           {p.displayName}<strong>{time?.replace(/\s*[AP]M$/i, '') || 'N/A'}</strong>
         </button>)}
@@ -44,7 +43,7 @@ export default function PrayerFocusRail({ cards, initialIndex, all, now, childre
         if (!start || e.touches.length) return
         const dx = e.changedTouches[0].clientX - start[0]
         if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(e.changedTouches[0].clientY - start[1]) * 2)
-          select((active + (dx < 0 ? 1 : -1) + cards.length) % cards.length)
+          onSelect((active + (dx < 0 ? 1 : -1) + cards.length) % cards.length)
         setStart(null)
       }}>
       <MasjidList iqamaTimes={iqamaTimes} isJummah={friday} accentColor="#153f35"/>

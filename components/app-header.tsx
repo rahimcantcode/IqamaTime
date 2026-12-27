@@ -4,19 +4,26 @@ import { ChevronDown, List } from 'lucide-react'
 import { formatDate, formatTime } from '@/lib/utils'
 import { getHijriDate, timeStrToDate, formatCountdownText } from '@/lib/prayer-utils'
 import { useCurrentTime } from '@/hooks/useCountdown'
+import type { PrayerCardData } from '@/types'
 import Qibla from './qibla'
 
 interface Props {
-  nextPrayerName: string
-  nextPrayerTime: string | null
-  friday: boolean
+  card: PrayerCardData
+  isNext: boolean
   onSettingsOpen: () => void
 }
 
-export default function AppHeader({ nextPrayerName, nextPrayerTime, friday, onSettingsOpen }: Props) {
+export default function AppHeader({ card, isNext, onSettingsOpen }: Props) {
   const now = useCurrentTime()
-  const target = nextPrayerTime && timeStrToDate(nextPrayerTime, now)
+  const { prayer, adhanTime } = card
+  const friday = prayer.key === 'jummah'
+  const target = adhanTime && timeStrToDate(adhanTime, now)
   const remaining = target ? Math.ceil((+target - +now) / 1000) : 0
+  const past = remaining <= -60
+  const label = friday ? 'Listed service' : 'Today’s adhan'
+  const nextLabel = friday ? 'Next listed service' : 'Next adhan'
+  const unavailable = friday ? 'No upcoming service listed' : 'Adhan time unavailable'
+  const elapsed = friday ? 'Service has started' : 'Adhan has passed'
 
   return <header>
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -34,16 +41,10 @@ export default function AppHeader({ nextPrayerName, nextPrayerTime, friday, onSe
     </div>
     <p className="muted mb-3" suppressHydrationWarning>{formatDate(now)} · {formatTime(now)}</p>
     <div className="courtyard">
-      {target && remaining >= -59 ? <>
-        <p className="eyebrow">{friday ? 'Next listed service' : 'Next adhan'}</p>
-        <p className="mt-2 text-lg font-semibold">{nextPrayerName}</p>
-        <strong>{nextPrayerTime}</strong>
-        <p suppressHydrationWarning>{formatCountdownText(remaining)}</p>
-      </> : <>
-        <p className="eyebrow">Dallas • Fort Worth</p>
-        <strong>Today’s prayers</strong>
-        <p>{target ? 'Today’s adhans have ended' : 'Adhan times unavailable'}</p>
-      </>}
+      <p className="eyebrow">{isNext && remaining > 0 ? nextLabel : label}</p>
+      <p className="mt-2 text-lg font-semibold">{prayer.displayName}</p>
+      {target && <strong>{adhanTime}</strong>}
+      <p suppressHydrationWarning>{!target ? unavailable : past ? elapsed : formatCountdownText(remaining)}</p>
     </div>
     <p className="mt-2 text-center text-xs text-[var(--text-muted)]" suppressHydrationWarning>{getHijriDate()}</p>
     <Qibla />

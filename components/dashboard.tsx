@@ -64,7 +64,9 @@ export default function Dashboard({ data: all, adhanTimes }: Props) {
     jummah:  jummahTime,
   }), [adhanTimes, jummahTime])
 
-  const initialIndex = getNextPrayerIndex(timesForIndex, isFriday, clock)
+  const nextIndex = getNextPrayerIndex(timesForIndex, isFriday, clock)
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
+  const activeIndex = selectedIndex ?? nextIndex
 
   const cards: PrayerCardData[] = useMemo(() =>
     prayers.map(prayer => {
@@ -112,26 +114,26 @@ export default function Dashboard({ data: all, adhanTimes }: Props) {
     [prayers, visibleData, adhanTimes, jummahTime, isFriday, clock]
   )
 
-  const nextPrayer = prayers[initialIndex]
-  const nextTime   = timesForIndex[nextPrayer?.key === 'jummah' ? 'jummah' : nextPrayer?.key] ?? null
-
-
   return (
     <main className="page-wrap">
       <div className="relative z-10">
         <AppHeader
-          nextPrayerName={nextPrayer?.displayName ?? ''}
-          nextPrayerTime={nextTime}
-          friday={nextPrayer?.key === "jummah"}
+          card={cards[activeIndex]}
+          isNext={activeIndex === nextIndex}
           onSettingsOpen={() => setSettingsOpen(true)}
         />
 
-        <PrayerFocusRail cards={cards} initialIndex={initialIndex} all={data} now={clock}>
-        {loaded && data.length > 0 && <div className="quick-links">
-          <Nearby data={data} onSelect={chooseMasjids} automatic={process.env.NEXT_PUBLIC_NEARBY_PROMPT !== '0' && readyForNearbyOffer(data, dallasDate(clock))} />
-          <FridayTimes rows={visibleData} extra={extraFriday} today={dallasDate(clock)} />
-        </div>}
-
+        <PrayerFocusRail
+          cards={cards}
+          active={activeIndex}
+          onSelect={index => setSelectedIndex(index === nextIndex ? null : index)}
+          all={data}
+          now={clock}
+        >
+          {loaded && data.length > 0 && <div className="quick-links">
+            <Nearby data={data} onSelect={chooseMasjids} automatic={process.env.NEXT_PUBLIC_NEARBY_PROMPT !== '0' && readyForNearbyOffer(data, dallasDate(clock))} />
+            <FridayTimes rows={visibleData} extra={extraFriday} today={dallasDate(clock)} />
+          </div>}
         </PrayerFocusRail>
       </div>
 
