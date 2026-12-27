@@ -56,10 +56,11 @@ jobs:
       - name: Compile standalone iOS simulator app
         run: |
           set -o pipefail
+          # Keep Xcode’s local simulator signing so Keychain access has an app identity.
           xcodebuild -workspace ios/IqamaTime.xcworkspace -scheme IqamaTime \
             -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/iqama" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
-            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -quiet build \
+            CODE_SIGN_IDENTITY="-" COMPILER_INDEX_STORE_ENABLE=NO -quiet build \
             > "$RUNNER_TEMP/build.log" 2>&1 || {
               grep -iE 'error:|fatal error|command .* failed|unable to resolve' "$RUNNER_TEMP/build.log" | tail -50
               tail -30 "$RUNNER_TEMP/build.log"
@@ -69,6 +70,7 @@ jobs:
         run: |
           APP="$RUNNER_TEMP/iqama/Build/Products/Release-iphonesimulator/IqamaTime.app"
           test -s "$APP/main.jsbundle"
+          codesign --verify "$APP"
           DEVICE=$(xcrun simctl list devices available -j | node -e '
             const devices=JSON.parse(require("fs").readFileSync(0,"utf8")).devices
             const phone=Object.entries(devices).filter(([key])=>key.includes(".iOS-"))
@@ -82,7 +84,27 @@ jobs:
           xcrun simctl io "$DEVICE" screenshot home.png
           pgrep -f 'IqamaTime.app/IqamaTime'
           ditto -c -k --keepParent "$APP" IqamaTime-simulator.zip
+      - name: Verify secure storage and first launch
+        run: |
+          # The guide opens on a clean install only after storage reads have succeeded.
+          cat > verify.swift <<'SWIFT'
+          import Foundation
+          import Vision
+          let request = VNRecognizeTextRequest()
+          request.recognitionLevel = .accurate
+          let url = URL(fileURLWithPath: "home.png")
+          try VNImageRequestHandler(url: url, options: [:]).perform([request])
+          let text = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ").lowercased()
+          print(text.prefix(500))
+          guard text.contains("iqama"), text.contains("welcome") || (text.contains("skip") && text.contains("continue")),
+                !text.contains("cannot read saved data"), !text.contains("storage unavailable") else {
+            print("First launch did not reach the welcome guide with working storage.")
+            exit(1)
+          }
+          SWIFT
+          swift verify.swift
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: IqamaTime-iPhone-preview
           path: mobile/home.png

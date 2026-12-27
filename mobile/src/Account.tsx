@@ -31,6 +31,7 @@ export function useAccount(today: string) {
   const [guestLog, setGuestLog] = useState<History>({})
   const [profile, setProfile] = useState<Account | null>(null)
   const [session, setSession] = useState<Session | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const [ready, setReady] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -39,6 +40,11 @@ export function useAccount(today: string) {
   const account = profile?.day === today ? profile : null
   const history = session ? (account?.history ?? {}) : guestLog
   const ids = session ? (account?.ids ?? []) : guestIds
+  function retryStorage() {
+    if (ready) return
+    setError('')
+    setAttempt((value) => value + 1)
+  }
   useEffect(() => {
     let alive = true
     async function init() {
@@ -50,22 +56,24 @@ export function useAccount(today: string) {
         ])
         if (!alive) return
         const list = JSON.parse(rawIds ?? '[]')
+        const user = stored ? validSession(JSON.parse(stored)) : null
+        const log = clean(JSON.parse(rawLog ?? '{}'), today)
         if (Array.isArray(list) && list.every((x) => typeof x === 'string')) setGuestIds(list)
-        setGuestLog(clean(JSON.parse(rawLog ?? '{}'), today))
-        if (stored) {
-          const user = validSession(JSON.parse(stored))
-          setSession(user)
-        }
+        setGuestLog(log)
+        setSession(user)
         setReady(true)
       } catch {
-        if (alive) setError('Cannot read saved data. Unlock the phone and reopen the app.')
+        if (alive)
+          setError(
+            'Cannot read saved data. Unlock your phone and retry. Your saved data has not been changed.',
+          )
       }
     }
     void init()
     return () => {
       alive = false
     }
-  }, [])
+  }, [attempt])
   async function run(job: () => Promise<void>, failure: string) {
     if (lock.current || !ready) return false
     lock.current = true
@@ -169,6 +177,7 @@ export function useAccount(today: string) {
     login,
     setLogin,
     ready,
+    retryStorage,
     busy,
     blocked,
     error,

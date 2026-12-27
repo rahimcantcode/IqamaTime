@@ -93,18 +93,14 @@ async function verifyLibrary() {
     await click('Read')
     await wait(200)
     const expected = d.items.concat(d.tasbihGroup || [])
-    const present = await page
-      .locator('[data-testid^="dhikr-"]')
-      .evaluateAll((els) =>
-        els.map((e) => ({
-          id: e.dataset.testid,
-          text: e.innerText,
-          overflow: e.scrollWidth - e.clientWidth,
-          controls: [...e.querySelectorAll('[aria-label]')].map((x) =>
-            x.getAttribute('aria-label'),
-          ),
-        })),
-      )
+    const present = await page.locator('[data-testid^="dhikr-"]').evaluateAll((els) =>
+      els.map((e) => ({
+        id: e.dataset.testid,
+        text: e.innerText,
+        overflow: e.scrollWidth - e.clientWidth,
+        controls: [...e.querySelectorAll('[aria-label]')].map((x) => x.getAttribute('aria-label')),
+      })),
+    )
     assert.equal(present.length, expected.length, c.id)
     const normalize = (s) => s.replace(/\s+/gu, ' ').trim()
     for (const item of expected) {
@@ -316,6 +312,21 @@ try {
     await snap('qibla')
   }
   await verifyLibrary()
+  // In the isolated test context, simulate an unreadable local record.
+  await page.evaluate(() => localStorage.setItem('iqama.favorites.v1', 'unreadable'))
+  await page.reload()
+  await t('Retry saved data').waitFor()
+  await tab('Dhikr')
+  await click('Morning')
+  await t('Counter').waitFor()
+  assert.equal(await page.evaluate(() => localStorage.getItem('iqama.favorites.v1')), 'unreadable')
+  await page.evaluate(() => localStorage.removeItem('iqama.favorites.v1'))
+  await click('Retry saved data')
+  await t('Retry saved data').waitFor({ state: 'hidden' })
+  await tab('Settings')
+  await page.getByRole('button', { name: 'Log in or create a profile' }).click()
+  await click('Cancel')
+  console.log('Checked storage recovery without overwriting data')
   assert.deepEqual(failures, [])
   console.log('PASS')
 } catch (err) {

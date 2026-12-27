@@ -134,6 +134,9 @@ function Main() {
               {book.error}
             </Text>
           )}
+          {!ready && !!book.error && (
+            <Button label="Retry saved data" onPress={book.retryStorage} />
+          )}
           {storageIssue && (
             <Text style={[s.note, s.warn]}>
               Storage unavailable. Changes may not be saved on this device.
@@ -158,10 +161,10 @@ function Main() {
           ) : page === 'Reading' ? (
             <Reading key={slug} slug={slug} scroll={scroll} drag={drag} height={height} />
           ) : page === 'Masjids' ? (
-            ready && <Masjids ids={ids} save={save} rows={rows} />
+            <Masjids ids={ids} save={save} rows={rows} blocked={book.blocked} />
           ) : page === 'Schedule' ? (
-            row && ready ? (
-              <Schedule row={row} now={now} ids={ids} save={save} />
+            row ? (
+              <Schedule blocked={book.blocked} row={row} now={now} ids={ids} save={save} />
             ) : (
               <Text style={s.note}>Schedule unavailable. Pull down to refresh.</Text>
             )

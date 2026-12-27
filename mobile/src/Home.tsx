@@ -109,7 +109,7 @@ function Checkin({
   )
 }
 
-export type Saved = { ids: string[]; save: (ids: string[]) => Promise<boolean> }
+export type Saved = { blocked: boolean; ids: string[]; save: (ids: string[]) => Promise<boolean> }
 export type Page = 'Qibla' | 'Masjids' | 'Schedule'
 export function Home({
   feed,
@@ -521,7 +521,7 @@ export function Home({
   )
 }
 
-export function Schedule({ row, now, ids, save }: Saved & { row: Row; now: Date }) {
+export function Schedule({ row, now, ids, save, blocked }: Saved & { row: Row; now: Date }) {
   const place = roster.find((r) => r.name === row.name)
   const fav = ids.includes(row.id)
   const friday = services(row, 'jummah', now)
@@ -560,6 +560,7 @@ export function Schedule({ row, now, ids, save }: Saved & { row: Row; now: Date 
         </Text>
       )}
       <Button
+        disabled={blocked}
         label={fav ? 'Remove from favorites' : 'Save to favorites'}
         icon="star"
         strong
@@ -593,14 +594,14 @@ export function Schedule({ row, now, ids, save }: Saved & { row: Row; now: Date 
   )
 }
 
-export function Masjids({ rows, ids, save }: Saved & { rows: Row[] }) {
+export function Masjids({ rows, ids, save, blocked }: Saved & { rows: Row[] }) {
   const [q, setQ] = useState('')
   return (
     <>
       <Nearby rows={rows} save={save} />
       <View style={s.spread}>
         <Text style={s.heading}>{ids.length} favorites</Text>
-        {!!ids.length && <Button label="Clear" onPress={() => save([])} />}
+        {!!ids.length && <Button disabled={blocked} label="Clear" onPress={() => save([])} />}
       </View>
       <Text style={s.note}>
         Select the masjids to show on Home. Keep this list empty to see all.
@@ -617,6 +618,7 @@ export function Masjids({ rows, ids, save }: Saved & { rows: Row[] }) {
             return (
               <Pressable
                 key={r.id}
+                disabled={blocked}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: selected }}
                 style={[s.item, s.spread]}
