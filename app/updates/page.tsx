@@ -1,5 +1,5 @@
 import { dallasDate } from '@/lib/dallas-date'
-import { createServerSupabaseClient } from '@/lib/supabase-server'
+import { eventData } from '@/lib/public-data'
 import { epicRecurringEvents } from '@/data/epic-recurring-events'
 import { prepareFeed, type FeedEvent } from '@/lib/updates/feed'
 import UpdatesFeed from '@/components/updates-feed'
@@ -13,13 +13,7 @@ export default async function UpdatesPage() {
   let events: FeedEvent[] = []
   let unavailable = false
   try {
-    const supabase = await createServerSupabaseClient()
-    const result = await supabase.from('community_events')
-      .select('id,title,event_date,event_time,location,speakers,description,image_url,source_url,source_name,scraped_at,masjids(name)')
-      .eq('active', true).or(`event_date.is.null,event_date.gte.${today}`)
-      .order('event_date', { ascending: true, nullsFirst: false }).order('scraped_at', { ascending: false }).limit(250)
-    if (result.error) unavailable = true
-    else events = (result.data || []) as unknown as FeedEvent[]
+    events = await eventData()
   } catch { unavailable = true }
 
   const visible = prepareFeed([...events, ...epicRecurringEvents.map(event => ({ ...event, curated: true }))], today)

@@ -44,3 +44,5 @@ next-env.d.ts
 
 # Local database recovery
 /recovery-*.json
+/deploy/node_modules/
+.wrangler/

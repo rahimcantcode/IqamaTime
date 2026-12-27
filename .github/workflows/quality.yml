@@ -27,3 +27,13 @@ jobs:
       - run: npm ci
       # No production credentials: tests are fixtures, builds fail gracefully without data.
       - run: npm run check
+
+  database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test public reads, scraper writes and account RPCs in disposable PostgreSQL
+        run: pg_virtualenv psql -X -v ON_ERROR_STOP=1 -f supabase/tests/feed.sql

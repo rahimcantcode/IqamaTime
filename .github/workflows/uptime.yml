@@ -23,3 +23,5 @@ jobs:
             scripts
             data
       - run: node scripts/uptime.mjs
+        env:
+          IQAMA_FEED_ORIGIN: ${{ vars.IQAMA_FEED_ORIGIN }}
