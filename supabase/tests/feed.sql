@@ -65,3 +65,5 @@ begin
   if not denied then raise exception 'Cross-account read was not denied'; end if;
 end $$;
 reset role;
+
+\ir limits.sql
