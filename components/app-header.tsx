@@ -4,6 +4,7 @@ import { ChevronDown, List } from 'lucide-react'
 import { formatDate, formatTime } from '@/lib/utils'
 import { getHijriDate, timeStrToDate, formatCountdownText } from '@/lib/prayer-utils'
 import { useCurrentTime } from '@/hooks/useCountdown'
+import Qibla from './qibla'
 
 interface Props {
   nextPrayerName: string
@@ -45,5 +46,6 @@ export default function AppHeader({ nextPrayerName, nextPrayerTime, friday, onSe
       </>}
     </div>
     <p className="mt-2 text-center text-xs text-[var(--text-muted)]" suppressHydrationWarning>{getHijriDate()}</p>
+    <Qibla />
   </header>
 }
