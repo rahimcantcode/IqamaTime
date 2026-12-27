@@ -28,11 +28,31 @@ async function read(path) {
   if (ms>5000) throw Error(path+' exceeded 5s')
   return body
 }
+async function checkFeed() {
+  const origin = process.env.IQAMA_FEED_ORIGIN
+  if (!origin) return
+  if (!/^https:\/\/iqamatime-data\.[a-z0-9-]+\.workers\.dev$/.test(origin)) throw Error('Invalid public feed configuration')
+  const response = await fetch(origin+'/v1/dfw.json', {redirect:'error', signal:AbortSignal.timeout(10000)})
+  if (!response.ok) throw Error('Static feed unavailable')
+  const feed = await response.json()
+  const date = today()
+  const hour = new Intl.DateTimeFormat('en-GB',{timeZone:'America/Chicago',hour:'2-digit',hourCycle:'h23'}).format(new Date())
+  if (feed.version !== 1 || !Array.isArray(feed.schedules)) throw Error('Unexpected public feed format')
+  if (hour === '00' && feed.date !== date) {
+    console.warn('::warning::Waiting for Dallas midnight refresh')
+    return
+  }
+  const current = new Set(feed.schedules.filter(r=>r.prayer_times?.date===date && !r.friday_only).map(r=>r.name))
+  if (feed.date !== date || expected.some(name=>!current.has(name))) throw Error('Static schedule feed incomplete or stale')
+  if (!feed.adhan || !feed.events) console.warn('::warning::Optional feed data missing, review origin fallback')
+  console.log('Public feed verified for',date)
+}
 async function probe() {
   const [manifest, health] = await Promise.all([read('/manifest.json'), read('/api/health')])
   const status = JSON.parse(health)
   if (!/iqama/i.test(JSON.parse(manifest).name) || status.ok!==true || status.date!==today() ||
       status.expected!==expected.length) throw Error('Unexpected production response')
+  await checkFeed()
   console.log(status.current,'of',status.expected,'daily schedules for',status.date)
 }
 try { await probe() }
