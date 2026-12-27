@@ -1,0 +1,42 @@
+appId: com.iqamatime.dfw
+---
+- extendedWaitUntil:
+    visible: "Skip"
+    timeout: 60000
+- waitForAnimationToEnd
+- repeat:
+    times: 3
+    while:
+      visible: "Skip"
+    commands:
+      - tapOn:
+          text: "Skip"
+          retryTapIfNoChange: true
+      - waitForAnimationToEnd
+- assertNotVisible: "Skip"
+- extendedWaitUntil:
+    visible: "Find 10 nearby masjids"
+    timeout: 45000
+- repeat:
+    times: 3
+    while:
+      visible: "Find 10 nearby masjids"
+    commands:
+      - tapOn:
+          text: "Close"
+          retryTapIfNoChange: true
+      - waitForAnimationToEnd
+- assertNotVisible: "Find 10 nearby masjids"
+- takeScreenshot: 01-schedules
+- tapOn:
+    text: "Dhikr"
+    retryTapIfNoChange: true
+- assertVisible: "Daily remembrance"
+- waitForAnimationToEnd
+- takeScreenshot: 02-dhikr
+- tapOn:
+    text: "Progress"
+    retryTapIfNoChange: true
+- assertVisible: "Streak"
+- waitForAnimationToEnd
+- takeScreenshot: 03-progress

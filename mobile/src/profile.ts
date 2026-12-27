@@ -11,6 +11,7 @@ type Method =
   | 'save_private_user_settings'
   | 'get_private_prayer_checkins'
   | 'save_private_prayer_checkin_v2'
+  | 'delete_own_profile'
   | 'delete_private_prayer_checkin'
 export type Session = { username: string; userId: string; sessionToken: string }
 export type Account = {
@@ -72,6 +73,19 @@ export async function authenticate(
     username: row.username ?? row.out_username,
     sessionToken: row.session_token ?? row.out_session_token,
   })
+}
+export async function deleteOwnProfile(
+  session: Session,
+  pin: string,
+  digest: (value: string) => Promise<string>,
+) {
+  validSession(session)
+  if (!/^\d{4,6}$/.test(pin)) throw Error('Invalid PIN')
+  const ok = await rpc('delete_own_profile', {
+    ...params(session),
+    p_pin_hash: await digest(session.username + ':' + pin),
+  })
+  if (ok !== true) throw Error('Deletion was not confirmed')
 }
 export async function loadAccount(session: Session, today: string): Promise<Account> {
   const [settings, rows] = await Promise.all([

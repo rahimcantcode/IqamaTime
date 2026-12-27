@@ -1,0 +1,68 @@
+name: App Store archive check
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'mobile/app.json'
+      - '.github/workflows/ios-archive.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ios-archive-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  device-archive:
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      COCOAPODS_DISABLE_STATS: 'true'
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Generate the iOS workspace
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          test "${sdk%%.*}" -ge 26
+          npm ci --prefix .. --ignore-scripts --no-audit
+          npm ci --no-audit
+          npx expo prebuild --platform ios --no-install
+          cd ios
+          pod install --silent || pod install --repo-update
+      - name: Archive the Release configuration for a physical iPhone without signing credentials
+        run: |
+          set -euo pipefail
+          xcodebuild -workspace ios/IqamaTime.xcworkspace -scheme IqamaTime \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/IqamaTime.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -quiet archive \
+            > "$RUNNER_TEMP/archive.log" 2>&1 || {
+              grep -i 'error:' "$RUNNER_TEMP/archive.log" | tail -30 || true
+              tail -25 "$RUNNER_TEMP/archive.log"
+              exit 1
+            }
+      - name: Validate identity, version, architecture, privacy resources and bundled code
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/IqamaTime.xcarchive/Products/Applications/IqamaTime.app"
+          value() { /usr/libexec/PlistBuddy -c "Print :$1" "$app/Info.plist"; }
+          test "$(value CFBundleIdentifier)" = "com.iqamatime.dfw"
+          test "$(value CFBundleShortVersionString)" = "$(node -p "require('./app.json').expo.version")"
+          test "$(value CFBundleVersion)" = "$(node -p "require('./app.json').expo.ios.buildNumber")"
+          test "$(value DTPlatformName)" = iphoneos
+          test -n "$(value NSLocationWhenInUseUsageDescription)"
+          test -s "$app/main.jsbundle"
+          test -s "$app/Assets.car"
+          test -s "$app/PrivacyInfo.xcprivacy"
+          plutil -lint "$app/PrivacyInfo.xcprivacy"
+          lipo "$app/IqamaTime" -verify_arch arm64
+          echo "Verified unsigned iPhone archive $(value CFBundleShortVersionString) ($(value CFBundleVersion))"

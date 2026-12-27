@@ -2,13 +2,14 @@
   "expo": {
     "name": "IqamaTime",
     "slug": "iqamatime",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "platforms": ["ios", "web"],
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "icon": "../public/icons/icon-512.png",
     "ios": {
       "supportsTablet": false,
+      "buildNumber": "1",
       "bundleIdentifier": "com.iqamatime.dfw",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Find nearby DFW masjids or point toward the Qibla while you use that feature. Your coordinates stay on this device."

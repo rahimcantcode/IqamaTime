@@ -6,6 +6,7 @@ import { digestStringAsync, CryptoDigestAlgorithm } from 'expo-crypto'
 import { Button, s } from './ui'
 import {
   authenticate,
+  deleteOwnProfile,
   loadAccount,
   validSession,
   updatePrayer,
@@ -115,6 +116,21 @@ export function useAccount(today: string) {
         : 'Unable to log in. Check your username, PIN and connection.',
     )
   }
+  function removeProfile(pin: string) {
+    if (!session) return Promise.resolve(false)
+    return run(async () => {
+      await deleteOwnProfile(session, pin, (value) =>
+        digestStringAsync(CryptoDigestAlgorithm.SHA256, value),
+      )
+      setProfile(null)
+      setSession(null)
+      try {
+        await persist(sessionKey, null)
+      } catch {
+        setError('Profile deleted. Local sign-out failed. If prompted next time, tap Log out.')
+      }
+    }, 'Could not confirm deletion. Check your PIN and connection, then retry.')
+  }
   function signOut() {
     return run(async () => {
       await persist(sessionKey, null)
@@ -185,11 +201,70 @@ export function useAccount(today: string) {
     check,
     signIn,
     signOut,
+    removeProfile,
     sync,
     clear,
   }
 }
 export type Book = ReturnType<typeof useAccount>
+
+function DeleteProfile({ book }: { book: Book }) {
+  const [confirming, confirm] = useState(false)
+  const [pin, setPin] = useState('')
+  if (!confirming)
+    return (
+      <Button
+        icon="trash-2"
+        label="Delete profile"
+        disabled={book.busy}
+        onPress={() => confirm(true)}
+      />
+    )
+  return (
+    <View style={{ gap: 10 }}>
+      <Text style={s.name}>Permanently delete @{book.session?.username}?</Text>
+      <Text style={s.note}>
+        This permanently removes your profile, synced favorites and prayer history and ends all
+        sessions. Guest data stays on this device. Enter your PIN to confirm.
+      </Text>
+      <TextInput
+        accessibilityLabel="Confirm profile PIN"
+        placeholder="Profile PIN"
+        placeholderTextColor="#566961"
+        style={s.input}
+        secureTextEntry
+        keyboardType="number-pad"
+        autoComplete="off"
+        maxLength={6}
+        value={pin}
+        editable={!book.busy}
+        onChangeText={setPin}
+      />
+      <Button
+        label="Keep my profile"
+        disabled={book.busy}
+        onPress={() => {
+          setPin('')
+          confirm(false)
+        }}
+      />
+      <Button
+        icon="trash-2"
+        label="Permanently delete profile"
+        disabled={book.busy || !/^\d{4,6}$/.test(pin)}
+        onPress={async () => {
+          setPin('')
+          const removed = await book.removeProfile(pin)
+          if (removed && Platform.OS !== 'web')
+            Alert.alert(
+              'Profile deleted',
+              'Your synced data was removed. You are using guest mode.',
+            )
+        }}
+      />
+    </View>
+  )
+}
 
 export function ProfileCard({ book }: { book: Book }) {
   return (
@@ -225,6 +300,7 @@ export function ProfileCard({ book }: { book: Book }) {
           onPress={() => book.setLogin(true)}
         />
       )}
+      {book.session && <DeleteProfile book={book} key={book.session.userId} />}
     </View>
   )
 }

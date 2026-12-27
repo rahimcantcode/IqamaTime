@@ -66,4 +66,43 @@ begin
 end $$;
 reset role;
 
+\ir ../migrations/008_delete_own_profile.sql
+\ir ../migrations/008_delete_own_profile.sql
+set role anon;
+do $$
+declare
+  a record;
+  b record;
+  secret text := repeat('f',64);
+begin
+  select * into a from public.create_app_user('delete_fixture',secret);
+  select * into b from public.create_app_user('keep_fixture',secret);
+  perform public.login_app_user('delete_fixture',secret);
+  perform public.save_private_prayer_checkin_v2(a.out_user_id,a.out_session_token,current_date,'fajr','Fajr','');
+  if public.delete_own_profile(a.out_user_id,b.out_session_token,secret)
+     or public.delete_own_profile(a.out_user_id,a.out_session_token,repeat('a',64))
+     or public.delete_own_profile(a.out_user_id,null,secret)
+     or public.delete_own_profile(a.out_user_id,a.out_session_token,null) then
+    raise exception 'Profile deletion authorization failed';
+  end if;
+  if public.delete_own_profile(a.out_user_id,a.out_session_token,secret) is not true
+     or public.delete_own_profile(a.out_user_id,a.out_session_token,secret) is not false then
+    raise exception 'Expected only one successful deletion';
+  end if;
+  perform public.get_private_user_settings(b.out_user_id,b.out_session_token);
+  perform set_config('iqama.deleted_id',a.out_user_id::text,false);
+end $$;
+reset role;
+do $$
+declare
+  removed uuid := current_setting('iqama.deleted_id')::uuid;
+begin
+  if exists (select from public.app_users where id=removed)
+    or exists (select from public.user_settings where user_id=removed)
+    or exists (select from public.app_user_sessions where user_id=removed)
+    or exists (select from public.user_prayer_checkins where user_id=removed) then
+    raise exception 'Profile data remained after deletion';
+  end if;
+end $$;
+
 \ir limits.sql

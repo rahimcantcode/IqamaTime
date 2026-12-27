@@ -1,0 +1,11 @@
+{
+  "locale": "en-US",
+  "name": "IqamaTime DFW",
+  "subtitle": "Masjid times and Qibla",
+  "description": "Which masjid can you reach for the next prayer? Compare congregational prayer times across Dallas and Fort Worth, see which times have passed and save the masjids you visit most.\n\n• Compare daily iqamas and Friday services. Tap a masjid to check its own source.\n• Find nearby masjids using a ZIP code or optional location access. Open directions in Apple Maps.\n• Find the Qibla, read morning and evening adhkar and follow the post-prayer dhikr counter.\n• Browse community updates and keep a personal record of your prayers.\n\nUse the app as a guest or create a profile to sync favorites and check-ins. Previously loaded schedules are available offline with a saved-time notice.\n\nTimes follow Dallas local time. The regional adhan reference is separate from each masjid’s iqama. Check the masjid’s website for last-minute changes.",
+  "keywords": "prayer,mosque,iqamah,jummah,salah,adhan,dhikr,dua,adhkar,muslim,dallas,fort worth,compass",
+  "category": "Lifestyle",
+  "supportURL": "https://iqamatime-iphone.vercel.app/support.html",
+  "privacyPolicyURL": "https://iqamatime-iphone.vercel.app/privacy.html",
+  "reviewNotes": "The app opens in guest mode. Skip the guide and close the nearby offer to see Dallas schedules. For testing outside DFW, use ZIP 75275 under Nearby masjids. Location is optional. The compass requires a supported physical device. In Settings, choose Log in or create a profile to test optional sync. To remove a profile, use Settings > Delete profile, enter the current PIN and confirm. No purchases or subscriptions."
+}
