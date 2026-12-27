@@ -81,7 +81,7 @@ export default function Nearby({ data, onSelect, automatic }: Props) {
     {message && <p className="mb-2 text-xs" role="status">{message}</p>}
   </div>
 
-  return <section className="mx-5 mb-3 rounded-3xl border border-[#d6e4d5] bg-[#f4f8f2] p-4 text-[#22352a]" aria-label="Find nearby masjids">
+  return <section className="mb-3 rounded-3xl border border-[#d6e4d5] bg-[#f4f8f2] p-4 text-[#22352a]" aria-label="Find nearby masjids">
     <div className="flex items-center justify-between">
       <h2 className="font-semibold">Find 10 nearby masjids</h2>
       <button disabled={busy} aria-label="Keep my current masjids" className="p-2" onClick={() => { setMessage(''); dismiss() }}><X size={18}/></button>

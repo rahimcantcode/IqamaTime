@@ -1,6 +1,6 @@
 'use client'
 
-import { motion, AnimatePresence } from 'framer-motion'
+import * as Dialog from '@radix-ui/react-dialog'
 import { X, CheckCircle2, Circle } from 'lucide-react'
 import { Masjid } from '@/types'
 import { useState } from 'react'
@@ -14,6 +14,8 @@ interface Props {
 }
 
 export default function SettingsSheet({ open, onClose, masjids, selected, choose }: Props) {
+  const [query, setQuery] = useState('')
+  const matches = masjids.filter(m => (m.name + ' ' + m.city).toLowerCase().includes(query.toLowerCase().trim()))
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   async function save(ids: string[]) {
@@ -30,33 +32,10 @@ export default function SettingsSheet({ open, onClose, masjids, selected, choose
   const allSelected = selected.length === 0
 
   return (
-    <AnimatePresence>
-      {open && (
-        <>
-          {/* Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="fixed inset-0 z-40 backdrop-blur-sm"
-            style={{ background: 'rgba(31,41,55,0.18)' }}
-          />
-
-          {/* Sheet */}
-          <motion.div
-            initial={{ y: '100%' }}
-            animate={{ y: 0 }}
-            exit={{ y: '100%' }}
-            transition={{ type: 'spring', stiffness: 320, damping: 36 }}
-            className="fixed inset-x-0 bottom-0 z-50 flex flex-col overflow-hidden rounded-t-[2rem]"
-            style={{
-              maxHeight: '84vh',
-              background: '#FFFFFF',
-              borderTop: '1px solid #E7E2D8',
-              boxShadow: '0 -8px 40px rgba(31,41,55,0.10)',
-            }}
-          >
+    <Dialog.Root open={open} onOpenChange={next => { if (!next) { setQuery(''); onClose() } }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/25 backdrop-blur-sm"/>
+        <Dialog.Content className="fixed inset-x-0 bottom-0 z-[51] mx-auto flex max-h-[88dvh] max-w-2xl flex-col overflow-hidden rounded-t-[2rem] bg-[var(--paper)]">
             {/* Handle */}
             <div className="flex justify-center pt-3 pb-2">
               <div className="h-1 w-10 rounded-full" style={{ background: 'var(--border)' }} />
@@ -64,10 +43,10 @@ export default function SettingsSheet({ open, onClose, masjids, selected, choose
 
             {/* Header */}
             <div className="flex items-center justify-between px-6 pb-4">
-              <h2 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>Settings</h2>
+              <Dialog.Title className="heading">Select masjids</Dialog.Title>
               <button
-                onClick={onClose}
-                className="rounded-xl p-2 transition-colors active:scale-95"
+                onClick={() => { setQuery(''); onClose() }}
+                className="round-btn transition-colors active:scale-95"
                 style={{ background: 'rgba(31,41,55,0.06)', border: '1px solid rgba(31,41,55,0.08)' }}
                 aria-label="Close settings"
               >
@@ -87,7 +66,7 @@ export default function SettingsSheet({ open, onClose, masjids, selected, choose
                   {!allSelected && (
                     <button
                       onClick={() => save([])}
-                      className="text-xs font-medium"
+                      className="min-h-11 text-sm font-medium"
                       style={{ color: '#4F6F52' }}
                     >
                       Show All
@@ -95,25 +74,28 @@ export default function SettingsSheet({ open, onClose, masjids, selected, choose
                   )}
                 </div>
 
-                <p className="mb-3 text-xs" style={{ color: 'var(--text-muted)' }}>
+                <Dialog.Description className="muted mb-3">
                   {allSelected
                     ? 'Showing all masjids. Tap to filter.'
                     : `${selected.length} selected`
                   }
-                </p>
+                </Dialog.Description>
 
                 <div className="flex flex-col gap-2">
-                  {masjids.map(masjid => {
+                  <input type="search" placeholder="Search masjid or city" aria-label="Search masjid or city"
+              className="mb-2 min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3" value={query} onChange={e => setQuery(e.target.value)}/>
+            {!matches.length && <p role="status" className="muted">No matches. Try another name.</p>}
+            {matches.map(masjid => {
                     const checked = allSelected || selected.includes(masjid.id)
                     return (
                       <button
-                        key={masjid.id}
+                        key={masjid.id} aria-pressed={checked} disabled={pending}
                         onClick={() => toggleMasjid(masjid.id)}
                         className="pressable flex min-h-[70px] items-center justify-between rounded-[1.2rem] p-4 transition-colors"
                         style={{ background: 'var(--surface-soft)', border: '1px solid #E7E2D8' }}
                       >
                         <div className="min-w-0 pr-3 text-left">
-                          <p className="truncate text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                          <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
                             {masjid.name}
                           </p>
                           <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>{masjid.city}</p>
@@ -135,9 +117,8 @@ export default function SettingsSheet({ open, onClose, masjids, selected, choose
                 </p>
               </div>
             </div>
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   )
 }

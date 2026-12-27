@@ -43,7 +43,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#FAFAF7',
+  themeColor: '#f8f6ef',
   colorScheme: 'light',
   width: 'device-width',
   initialScale: 1,
@@ -61,7 +61,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-icon-180.png" />
         <link rel="apple-touch-icon" sizes="152x152" href="/icons/icon-152.png" />
         <link rel="apple-touch-icon" sizes="192x192" href="/icons/icon-192.png" />
-        <link rel="preload" as="image" href="/calligraphy-bg.jpg" type="image/jpeg" />
       </head>
       <body className="min-h-full bg-[--background] text-[--text-primary]">
         {children}

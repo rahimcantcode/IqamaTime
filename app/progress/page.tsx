@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import {
-  TrendingUp,
   Flame,
   CheckCircle2,
   Circle,
@@ -10,7 +9,6 @@ import {
   CalendarDays,
   Sparkles,
   PencilLine,
-  Lock,
 } from 'lucide-react'
 import BottomNav from '@/components/bottom-nav'
 import PrivateAuthModal from '@/components/private-auth-modal'
@@ -164,7 +162,6 @@ export default function ProgressPage() {
     if (!loaded) return
     const timer = window.setTimeout(() => {
       if (!isLoggedIn) {
-        setAuthOpen(true)
         setPriorDays([])
         setWeekLog(createEmptyWeekLog(weekDates))
       } else {
@@ -237,56 +234,34 @@ export default function ProgressPage() {
 
   return (
     <main
-      className="min-h-screen overflow-x-clip bg-[--background] scrollbar-none"
+      className="mx-auto max-w-2xl min-h-screen overflow-x-clip bg-[--background] scrollbar-none"
       style={{ paddingTop: 'max(env(safe-area-inset-top), 16px)' }}
     >
-      <div className="pointer-events-none fixed inset-x-0 top-0 h-72 bg-[radial-gradient(circle_at_50%_0%,rgba(143,174,147,0.14),transparent_28rem)]" />
-
       <div className="relative z-10 px-6 pb-2 pt-2">
         <div className="mb-1 flex items-center gap-2">
-          <TrendingUp className="h-5 w-5" style={{ color: '#4F6F52' }} />
+
           <h1 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
-            Progress
+            Your progress
           </h1>
         </div>
         <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-          A calm view of your salah consistency
+          Private prayer check-ins
         </p>
       </div>
 
       {!isLoggedIn && loaded ? (
-        <section className="relative z-10 px-6 pt-8">
-          <div
-            className="rounded-[1.8rem] border px-5 py-8 text-center"
-            style={{ background: '#FFFFFF', borderColor: 'var(--border)', boxShadow: '0 10px 32px rgba(31,41,55,0.06)' }}
-          >
-            <div
-              className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl"
-              style={{ background: 'rgba(79,111,82,0.11)', color: '#4F6F52' }}
-            >
-              <Lock className="h-6 w-6" />
-            </div>
-            <h2 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
-              Private progress dashboard
-            </h2>
-            <p className="mx-auto mt-2 max-w-[260px] text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-              Create a private username and PIN to save your salah progress and keep it separate from everyone else.
-            </p>
-            <button
-              type="button"
-              onClick={() => setAuthOpen(true)}
-              className="pressable mt-5 rounded-full px-6 py-3 text-sm font-semibold"
-              style={{ background: '#4F6F52', color: '#FFFFFF' }}
-            >
-              Log in or create profile
-            </button>
-          </div>
+        <section className="px-6 pb-32 pt-2 text-center">
+          <div className="garden" aria-hidden/>
+          <div className="ornament" aria-hidden/>
+          <h2 className="heading">Your prayers, your journey</h2>
+          <p className="muted mx-auto mt-3 max-w-xs">Save your prayer check-ins with a private username and PIN. Prayer times and dhikr are open to everyone.</p>
+          <button className="action primary mt-6 w-full max-w-sm" onClick={() => setAuthOpen(true)}>Log in or create a profile</button>
         </section>
       ) : (
         <>
           <section className="relative z-10 px-6 pt-5">
             <div
-              className="rounded-[1.8rem] border p-5"
+              className="progress-summary rounded-[1.4rem] border p-4"
               style={{
                 background: 'linear-gradient(135deg, rgba(255,255,255,0.96), rgba(244,241,234,0.72))',
                 borderColor: 'var(--border)',
@@ -294,13 +269,13 @@ export default function ProgressPage() {
               }}
             >
               <div className="flex items-center gap-5">
-                <div className="relative flex h-32 w-32 shrink-0 items-center justify-center rounded-full">
+                <div className="relative flex h-28 w-28 shrink-0 items-center justify-center rounded-full">
                   <div
                     className="absolute inset-0 rounded-full"
                     style={{ background: getPieBackground(todayCount) }}
                   />
                   <div
-                    className="relative flex h-[5.9rem] w-[5.9rem] flex-col items-center justify-center rounded-full border"
+                    className="relative flex h-[5rem] w-[5rem] flex-col items-center justify-center rounded-full border"
                     style={{ background: '#FFFFFF', borderColor: 'var(--border)' }}
                   >
                     <p className="text-3xl font-bold tabular-nums" style={{ color: 'var(--text-primary)' }}>

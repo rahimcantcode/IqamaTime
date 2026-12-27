@@ -4,8 +4,8 @@ import type { MasjidWithPrayers } from '@/types'
 export default function FridayTimes({rows, extra, today}: {rows: MasjidWithPrayers[], extra: MasjidWithPrayers[], today: string}) {
   const date = new Date(nextFriday(today) + 'T12:00:00Z')
     .toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Chicago' })
-  return <details className="mx-5 mb-3 rounded-2xl border border-[#e1dfd7] bg-white px-4 text-sm text-[#22352a]">
-    <summary className="cursor-pointer py-3 font-semibold">Jumu’ah · Friday, {date}</summary>
+  return <details className="text-sm text-[#22352a]">
+    <summary className="cursor-pointer py-3 font-semibold">Jumu’ah · {date}</summary>
     <p className="pb-2 text-xs text-[#506355]">Follow each link to confirm the khutbah and prayer start before leaving.</p>
     <ul className="divide-y divide-[#e1dfd7]">
       {rows.map(row => {

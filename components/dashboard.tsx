@@ -117,24 +117,22 @@ export default function Dashboard({ data: all, adhanTimes }: Props) {
 
 
   return (
-    <main className="relative min-h-screen overflow-x-clip bg-[--background]">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_-8%,rgba(143,174,147,0.14),transparent_34rem)]" />
+    <main className="page-wrap">
       <div className="relative z-10">
         <AppHeader
           nextPrayerName={nextPrayer?.displayName ?? ''}
           nextPrayerTime={nextTime}
+          friday={nextPrayer?.key === "jummah"}
           onSettingsOpen={() => setSettingsOpen(true)}
         />
 
-        {loaded && data.length > 0 && <>
+        <PrayerFocusRail cards={cards} initialIndex={initialIndex} all={data} now={clock}>
+        {loaded && data.length > 0 && <div className="quick-links">
           <Nearby data={data} onSelect={chooseMasjids} automatic={process.env.NEXT_PUBLIC_NEARBY_PROMPT !== '0' && readyForNearbyOffer(data, dallasDate(clock))} />
           <FridayTimes rows={visibleData} extra={extraFriday} today={dallasDate(clock)} />
-        </>}
+        </div>}
 
-        <PrayerFocusRail
-          cards={cards}
-          initialIndex={initialIndex}
-        />
+        </PrayerFocusRail>
       </div>
 
       <SettingsSheet

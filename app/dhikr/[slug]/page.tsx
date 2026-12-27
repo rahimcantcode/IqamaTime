@@ -48,7 +48,7 @@ export default function DhikrDetailPage() {
         <button
           type="button"
           onClick={() => router.push('/dhikr')}
-          className="pressable flex items-center gap-1 rounded-full px-2 py-1.5"
+          className="pressable flex min-h-11 items-center gap-1 rounded-full px-2 py-1.5"
           style={{ color: 'var(--text-secondary)' }}
           aria-label="Go back"
         >
@@ -62,6 +62,8 @@ export default function DhikrDetailPage() {
           <h1 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
             {detail?.title ?? fallbackTitle}
           </h1>
+          {['entering-masjid','leaving-masjid','going-to-masjid'].includes(slug) && <div className="dua-arch" aria-hidden/>}
+          <div className="ornament" aria-hidden/>
           {detail?.description && (
             <p className="mt-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
               {detail.description}
@@ -81,14 +83,14 @@ export default function DhikrDetailPage() {
                   type="button"
                   onClick={() => setMode(m)}
                   aria-pressed={mode === m}
-                  className="rounded-full px-4 py-1.5 text-xs font-semibold capitalize transition-all duration-200"
+                  className="min-h-11 rounded-full px-5 py-1.5 text-sm font-semibold capitalize transition-all duration-200"
                   style={
                     mode === m
                       ? { background: '#FFFFFF', color: 'var(--text-primary)', boxShadow: '0 1px 4px rgba(31,41,55,0.10)' }
                       : { background: 'transparent', color: 'var(--text-muted)' }
                   }
                 >
-                  {m}
+                  {m === 'simple' ? 'Read' : 'Counter'}
                 </button>
               ))}
             </div>

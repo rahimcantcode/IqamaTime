@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useHydrated } from '@/hooks/useHydrated'
-import { createPortal } from 'react-dom'
+import * as Dialog from '@radix-ui/react-dialog'
 import { Lock, UserRound, X } from 'lucide-react'
 import { createPrivateProfile, loginPrivateProfile, PrivateUserSession } from '@/lib/private-auth'
 
@@ -20,17 +20,6 @@ export default function PrivateAuthModal({ open, reason, onClose, onSuccess }: P
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const mounted = useHydrated()
-
-  useEffect(() => {
-    if (!open || typeof document === 'undefined') return
-
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-
-    return () => {
-      document.body.style.overflow = previousOverflow
-    }
-  }, [open])
 
   if (!open || !mounted) return null
 
@@ -55,42 +44,24 @@ export default function PrivateAuthModal({ open, reason, onClose, onSuccess }: P
     }
   }
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[9999] flex items-end justify-center bg-black/20 px-4 backdrop-blur-sm sm:items-center"
-      style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 1rem)' }}
-    >
-      <button
-        type="button"
-        aria-label="Close login modal"
-        className="absolute inset-0 h-full w-full cursor-default"
-        onClick={onClose}
-      />
-
-      <div
-        className="relative z-10 w-full max-w-sm overflow-hidden rounded-[1.8rem] border bg-white"
-        style={{ borderColor: 'var(--border)', boxShadow: '0 20px 60px rgba(31,41,55,0.22)' }}
-        onClick={e => e.stopPropagation()}
-      >
+  return <Dialog.Root open={open} onOpenChange={next => { if (!next) onClose() }}>
+    <Dialog.Portal>
+      <Dialog.Overlay className="fixed inset-0 z-[9998] bg-black/25 backdrop-blur-sm"/>
+      <Dialog.Content className="fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[9999] mx-auto max-h-[88dvh] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-[1.8rem] bg-white shadow-xl sm:inset-y-0 sm:my-auto sm:h-fit" onOpenAutoFocus={event => event.preventDefault()}>
         <div className="flex items-start justify-between gap-4 px-5 pb-3 pt-5">
           <div>
-            <div
-              className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl"
-              style={{ background: 'rgba(79,111,82,0.11)', color: '#4F6F52' }}
-            >
-              <Lock className="h-5 w-5" />
-            </div>
-            <h2 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
-              {mode === 'create' ? 'Create your private profile' : 'Log in to your profile'}
-            </h2>
-            <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+            <div aria-hidden className={'profile-emblem ' + mode}/>
+            <Dialog.Title className="heading">
+              {mode === 'create' ? 'Create a profile' : 'Welcome back'}
+            </Dialog.Title>
+            <Dialog.Description className="mt-1 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
               {reason ?? 'Use a username and private PIN to save your personal progress.'}
-            </p>
+            </Dialog.Description>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="pressable rounded-full p-2"
+            className="round-btn"
             style={{ background: 'rgba(31,41,55,0.05)', color: 'var(--text-secondary)' }}
             aria-label="Close"
           >
@@ -107,7 +78,8 @@ export default function PrivateAuthModal({ open, reason, onClose, onSuccess }: P
                 setMode(value)
                 setError('')
               }}
-              className="rounded-full px-3 py-2 text-xs font-semibold transition-all"
+              aria-pressed={mode === value}
+              className="min-h-11 rounded-full px-3 py-2 text-sm font-semibold transition-all"
               style={
                 mode === value
                   ? { background: '#FFFFFF', color: 'var(--text-primary)', boxShadow: '0 1px 4px rgba(31,41,55,0.10)' }
@@ -166,17 +138,16 @@ export default function PrivateAuthModal({ open, reason, onClose, onSuccess }: P
             type="submit"
             disabled={loading}
             className="pressable w-full rounded-full py-3 text-sm font-semibold disabled:opacity-60"
-            style={{ background: '#4F6F52', color: '#FFFFFF' }}
+            style={{ background: 'var(--forest)', color: '#FFFFFF' }}
           >
             {loading ? 'Please wait...' : mode === 'create' ? 'Create profile' : 'Log in'}
           </button>
 
-          <p className="mt-3 text-center text-[0.62rem] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+          <p className="mt-3 text-center text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
             No email needed for now. Your username and PIN keep your progress separate from other users.
           </p>
         </form>
-      </div>
-    </div>,
-    document.body
-  )
+      </Dialog.Content>
+    </Dialog.Portal>
+  </Dialog.Root>
 }

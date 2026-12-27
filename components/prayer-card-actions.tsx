@@ -93,7 +93,7 @@ export default function PrayerCardActions({
   }
 
   const handleTasbih = () => {
-    router.replace('/dhikr', { scroll: false })
+    router.push("/dhikr/post-salah")
   }
 
   if (!adhanPast) {
