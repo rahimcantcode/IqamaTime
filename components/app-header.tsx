@@ -1,6 +1,6 @@
 'use client'
 
-import { MapPin, SlidersHorizontal } from 'lucide-react'
+import { ChevronDown, List } from 'lucide-react'
 import { formatDate, formatTime } from '@/lib/utils'
 import { getHijriDate, timeStrToDate, formatCountdownText } from '@/lib/prayer-utils'
 import { useCurrentTime } from '@/hooks/useCountdown'
@@ -18,10 +18,17 @@ export default function AppHeader({ nextPrayerName, nextPrayerTime, friday, onSe
   const remaining = target ? Math.ceil((+target - +now) / 1000) : 0
 
   return <header>
-    <div className="flex items-center justify-between gap-2">
-      <h1 className="brand">IqamaTime</h1>
-      <button onClick={onSettingsOpen} aria-label="Select masjids in DFW" className="flex min-h-11 items-center gap-1 text-sm font-semibold">
-        <MapPin size={15}/> DFW <SlidersHorizontal className="ml-1" size={17}/>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h1 className="brand max-[350px]:text-2xl!">IqamaTime</h1>
+      <button
+        type="button"
+        onClick={onSettingsOpen}
+        aria-haspopup="dialog"
+        className="pressable inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[var(--forest)]/15 bg-[var(--sage)] px-3 text-[var(--forest)] active:bg-[#cedfd4] max-[375px]:px-2"
+      >
+        <List size={16} aria-hidden="true" className="max-[375px]:hidden" />
+        <span className="text-sm font-semibold">DFW Masjids</span>
+        <ChevronDown size={14} strokeWidth={2.25} aria-hidden="true" />
       </button>
     </div>
     <p className="muted mb-3" suppressHydrationWarning>{formatDate(now)} · {formatTime(now)}</p>
