@@ -74,8 +74,8 @@ for(const [engine,device] of [[chromium,'Pixel 7'],[webkit,'iPhone 13']]){
       console.log('PUBLIC_PAGES_OK',device,listings.length,'cards, Arabic, counter')
     }
     await visit('/progress')
-    // Progress automatically presents the dialog for a logged-out visitor.
-    await page.getByRole('button',{name:'Close login modal'}).waitFor({state:'attached'})
+    await page.getByRole('button',{name:'Log in or create a profile'}).click()
+    await page.getByRole('button',{name:'Close',exact:true}).waitFor({state:'visible'})
     await page.getByLabel('Username',{exact:true}).fill('fixture_user')
     await page.getByLabel('Private PIN',{exact:true}).fill('1234')
     await page.locator('form button[type=submit]').click()

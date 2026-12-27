@@ -1,3 +1,4 @@
+import { freshObservation, refreshCutoff } from '../lib/dallas-date'
 import { roster } from './health'
 
 type Row = {
@@ -5,7 +6,7 @@ type Row = {
   name:string
   active:boolean
   friday_only?:boolean
-  prayer_times?:{date:string,masjid_id:string}|null
+  prayer_times?:{date:string,masjid_id:string,scraped_at?:string}|null
 }
 
 // Only catalog identifiers can enter SCRAPE_ONLY. Missing or ambiguous API
@@ -15,7 +16,8 @@ const existing:Record<number,string>={
   107:'Yaseen',108:'IANT',109:'ICI',110:'MAS',111:'Allen',112:'MIA',113:'Frisco'
 }
 
-export function missingRefresh(daily:Row[],extra:Row[],date:string) {
+export function missingRefresh(daily:Row[],extra:Row[],date:string, now?:Date) {
+  const cutoff = now && refreshCutoff(now)
   if(!Array.isArray(daily)||!Array.isArray(extra))throw Error('Expected public schedule arrays')
   const seen=new Set<string>()
   const ids=new Set<string>()
@@ -29,12 +31,12 @@ export function missingRefresh(daily:Row[],extra:Row[],date:string) {
       ids.add(r.id)
       const t=r.prayer_times
       if(t && (t.masjid_id!==r.id||!/^\d{4}-\d\d-\d\d$/.test(t.date)||t.date>date))throw Error('Invalid schedule reference')
-      if(t?.date===date)continue
+      if(t?.date===date && (!now || !cutoff || freshObservation(t.scraped_at,cutoff,now)))continue
       const key=s.adapter==='existing'?existing[s.id]:'DFW'+s.id
       if(!key||!/^[A-Za-z0-9]+$/.test(key))throw Error('Unknown refresh key')
       selected.push(key)
     }
   }
-  if(seen.size!==roster.length||selected.length===roster.length)throw Error('Check the deployment before recovery')
+  if(seen.size!==roster.length||(!now && selected.length===roster.length))throw Error('Check the deployment before recovery')
   return selected
 }

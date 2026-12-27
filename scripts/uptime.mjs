@@ -1,27 +1,13 @@
 import { setTimeout as delay } from 'node:timers/promises'
+import { dallasDate, dallasMinutes, freshObservation, previousDate, refreshCutoff } from '../lib/dallas-date.ts'
 import { readFileSync } from 'node:fs'
 const base = 'https://iqamatime-v2.vercel.app'
 const expected = Object.keys(JSON.parse(readFileSync('data/dfw-coordinates.json')))
 const fridayOnly = JSON.parse(readFileSync('data/dfw.json')).filter(s=>s.adapter==='friday-only').map(s=>s.name)
-const today = () => new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago'}).format(new Date())
+const today = () => dallasDate()
 async function read(path) {
   const start = Date.now()
   const response = await fetch(base+path,{redirect:'error',signal:AbortSignal.timeout(12000)})
-  if (response.status===404 && path==='/api/health') {
-    // During a manual rollout, still exercise the live DB. Never treat a 5xx as healthy.
-    const rows=JSON.parse(await read('/api/prayers'))
-    const grace=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hourCycle:'h23',timeZone:'America/Chicago'}).format(new Date())==='00'
-    const friday=new Date(today()+'T12:00:00Z').getUTCDay()===5
-    const names=new Set(rows.filter(r=>{
-      const t=r.prayer_times
-      return r.active && t?.date===today() && t.masjid_id===r.id && t.fajr && t.asr && t.maghrib && t.isha &&
-        (t.dhuhr || (friday && t.jummah1 && t.friday_date===today()))
-    }).map(r=>r.name))
-    const missing=expected.filter(n=>!names.has(n))
-    if(!rows.length || (!grace && missing.length)) throw Error('Missing current schedules: '+missing.join(', '))
-    console.warn('::warning::Lightweight health route missing. Verified legacy prayer API directly.')
-    return JSON.stringify({ok:true,date:today(),expected:expected.length,current:names.size})
-  }
   if (!response.ok) throw Error(path+' HTTP '+response.status)
   const body = await response.text()
   const ms = Date.now()-start
@@ -40,12 +26,16 @@ async function checkFeed() {
       response.headers.get('x-content-type-options') !== 'nosniff' ||
       !response.headers.get('cache-control')?.includes('must-revalidate')) throw Error('Unexpected public feed headers')
   const feed = await response.json()
-  const date = today()
-  const hour = new Intl.DateTimeFormat('en-GB',{timeZone:'America/Chicago',hour:'2-digit',hourCycle:'h23'}).format(new Date())
-  if (feed.version !== 1 || !Array.isArray(feed.schedules)) throw Error('Unexpected public feed format')
-  if (hour === '00' && feed.date !== date) {
+  const now = new Date()
+  const date = dallasDate(now)
+  const cutoff = refreshCutoff(now)
+  if (feed.zone !== 'America/Chicago' || feed.version !== 1 || !Array.isArray(feed.schedules)) throw Error('Unexpected public feed format')
+  if (dallasMinutes(now) < 60 && feed.date === previousDate(date)) {
     console.warn('::warning::Waiting for Dallas midnight refresh')
     return
+  }
+  if (feed.schedules.some(row => !freshObservation(row.prayer_times?.scraped_at,cutoff,now))) {
+    throw Error('Public feed missed the latest Dallas refresh')
   }
   const current = new Set(feed.schedules.filter(r=>r.prayer_times?.date===date && !r.friday_only).map(r=>r.name))
   const extra = new Set(feed.schedules.filter(r=>r.prayer_times?.date===date && r.friday_only===true).map(r=>r.name))

@@ -11,7 +11,7 @@ async function run(){
     return res.json()
   }
   const [daily,extra]=await Promise.all([read(''),read('?schedule=friday-only')])
-  const providers=missingRefresh(daily,extra,date)
+  const providers=missingRefresh(daily,extra,date,new Date())
   if(dallasDate()!==date)throw Error('Dallas date changed while reading schedules')
   console.log('Schedules needing a fresh source read:',providers.length)
   if(providers.length && process.env.GITHUB_OUTPUT)

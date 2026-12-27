@@ -6,6 +6,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { ChevronLeft, Share, Check, MapPin } from 'lucide-react'
 import { getPrivateSession, subscribeToPrivateAuth } from '@/lib/private-auth'
 
+let dismissedThisVisit = false
 const ONBOARDING_KEY = 'iqamatime:first-visit-guide-complete'
 
 const steps = [
@@ -29,7 +30,9 @@ export default function FirstVisitGuide({manualOnly = false}: {manualOnly?: bool
     if (!mounted || manualOnly) return
 
     const evaluate = () => {
-      const alreadySeen = localStorage.getItem(ONBOARDING_KEY) === 'true'
+      let alreadySeen = dismissedThisVisit
+      try { alreadySeen ||= localStorage.getItem(ONBOARDING_KEY) === 'true' }
+      catch { /* Storage may be blocked. Keep dismissal in memory. */ }
       const loggedIn = !!getPrivateSession()
       setOpen(!alreadySeen && !loggedIn)
     }
@@ -56,7 +59,9 @@ export default function FirstVisitGuide({manualOnly = false}: {manualOnly?: bool
   if (!mounted || !open) return null
 
   const finish = () => {
-    localStorage.setItem(ONBOARDING_KEY, 'true')
+    dismissedThisVisit = true
+    try { localStorage.setItem(ONBOARDING_KEY, 'true') }
+    catch { /* Full storage must never trap the visitor in the guide. */ }
     setOpen(false)
     window.dispatchEvent(new Event('iqamatime:guide-complete'))
   }

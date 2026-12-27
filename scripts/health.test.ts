@@ -52,3 +52,36 @@ test('recovery selects only stale or absent times and refuses an ambiguous respo
   rowlett.prayer_times.masjid_id=keller.id
   assert.throws(()=>missingRefresh(daily,friday,date))
 })
+
+import { recoverSchedules } from './recover-schedules'
+import { refreshCutoff } from '../lib/dallas-date'
+
+test('one Dallas cutoff for monitor, reader and recovery including DST and Friday',()=>{
+  for(const [at,want] of [
+    ['2026-03-08T09:11Z','2026-03-08T06:12Z'],
+    ['2026-03-08T09:12Z','2026-03-08T08:12Z'],
+    ['2026-11-01T10:12Z','2026-11-01T09:12Z'],
+    ['2026-12-25T14:40Z','2026-12-25T13:40Z'],
+    ['2026-12-25T17:10Z','2026-12-25T16:10Z'],
+    ['2026-12-25T02:15Z','2026-12-25T01:15Z']
+  ]) assert.equal(+refreshCutoff(new Date(at)),Date.parse(want))
+})
+
+test('repair only overdue sources, verify readback and refuse ambiguous data',async()=>{
+  const now=()=>new Date(date+'T12:00:00Z')
+  const rows=fixture()
+  for(const r of rows)r.prayer_times.scraped_at=now().toISOString()
+  const read=async()=>rows
+  const noWrite=async()=>{throw Error('Unexpected write')}
+  assert.deepEqual(await recoverSchedules(read,noWrite,now),{ok:true,requested:0,remaining:0})
+  const row=rows.find(r=>r.id==='100')!
+  row.prayer_times.scraped_at=date+'T06:40:00Z'
+  assert.deepEqual(await recoverSchedules(read,async keys=>{assert.deepEqual(keys,['ICR'])},now),
+    {ok:false,requested:1,remaining:1})
+  assert.equal((await recoverSchedules(read,async()=>{row.prayer_times.scraped_at=now().toISOString()},now)).ok,true)
+  await assert.rejects(recoverSchedules(async()=>rows.slice(1),noWrite,now),/deployment/)
+  await assert.rejects(recoverSchedules(async()=>{throw Error('No connection')},noWrite,now),/connection/)
+  const allMissing=rows.map(r=>({...r,prayer_times:null}))
+  const full=await recoverSchedules(async()=>allMissing,async keys=>{assert.equal(new Set(keys).size,roster.length)},now)
+  assert.equal(full.remaining,roster.length)
+})

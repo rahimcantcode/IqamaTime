@@ -35,3 +35,33 @@ begin
     from public.login_app_user('demo_test','fixture') s;
 end $$;
 reset role;
+
+-- Test the hosted trigger signature and a second application of the ACL changes.
+create function public.keep_mas_dallas_events_active() returns trigger
+language plpgsql as $$ begin return new; end $$;
+\ir ../migrations/007_function_permissions.sql
+\ir ../migrations/007_function_permissions.sql
+set role anon;
+do $$
+declare
+  session_row record;
+  other_row record;
+  denied boolean := false;
+begin
+  select * into session_row from public.login_app_user('demo_test','fixture');
+  select * into other_row from public.create_app_user('other_test','different');
+  perform public.save_private_user_settings(session_row.out_user_id,session_row.out_session_token,array['one']);
+  perform public.get_private_user_settings(session_row.out_user_id,session_row.out_session_token);
+  perform public.upsert_private_prayer_checkin(session_row.out_user_id,session_row.out_session_token,current_date,'fajr','Fajr','');
+  perform public.save_private_prayer_checkin_v2(session_row.out_user_id,session_row.out_session_token,current_date,'fajr','Fajr','');
+  if (select count(*) from public.get_private_prayer_checkins(session_row.out_user_id,
+      session_row.out_session_token,current_date,current_date)) <> 1 then raise exception 'Check-in missing'; end if;
+  perform public.delete_private_prayer_checkin(session_row.out_user_id,session_row.out_session_token,current_date,'fajr');
+  begin
+    perform public.get_private_user_settings(other_row.out_user_id,session_row.out_session_token);
+  exception when raise_exception then
+    denied := sqlerrm = 'Not authenticated.';
+  end;
+  if not denied then raise exception 'Cross-account read was not denied'; end if;
+end $$;
+reset role;

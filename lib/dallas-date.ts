@@ -30,3 +30,22 @@ export function dallasTimeToDate(hour: number, minute: number, now = new Date())
   }
   return new Date(target)
 }
+
+// Scrape start times in Dallas wall-clock minutes. Allow one hour for each run.
+// Compute the UTC threshold once per request, including on DST weekends.
+export function refreshCutoff(now: Date): Date {
+  const weekday = new Date(dallasDate(now)+'T12:00:00Z').getUTCDay()
+  const runs = [12, 192]
+  if (weekday === 4) runs.push(1155)
+  if (weekday === 5) runs.push(460, 610)
+  const minute = dallasMinutes(now)
+  const due = runs.filter(m => m + 60 <= minute).at(-1) ?? 0
+  return dallasTimeToDate(Math.floor(due/60), due%60, now)
+}
+
+export function freshObservation(stamp: unknown, cutoff: Date, now: Date): boolean {
+  if (typeof stamp !== 'string' || !/^\d{4}-\d\d-\d\dT/.test(stamp)) return false
+  const observed = Date.parse(stamp)
+  return observed >= +cutoff && observed <= +now + 60000 &&
+    dallasDate(new Date(observed)) === dallasDate(now)
+}
