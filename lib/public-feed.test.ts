@@ -1,3 +1,4 @@
+import { offlineSchedules } from './offline-schedules'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { randomUUID } from 'node:crypto'
@@ -100,4 +101,14 @@ test('outages, malformed JSON and disabled rollout fall back, concurrent reads c
     return JSON.stringify(makeFeed(fixtures(clock),[],adhan,clock))
   })
   assert.equal((await get())?.schedules.length,roster.length)
+})
+
+test('offline copy excludes private fields, yesterday and Friday times on other days',()=>{
+  const rows = fixtures()
+  const saved = offlineSchedules(rows,now)
+  assert.equal(saved.length,roster.filter(s=>s.adapter!=='friday-only').length)
+  assert.doesNotMatch(JSON.stringify(saved),/secret|1:30 PM|https:|javascript:/)
+  assert.deepEqual(offlineSchedules(rows,new Date(+now+86400000)),[])
+  const friday = new Date('2026-12-25T16:00:00Z')
+  assert.match(JSON.stringify(offlineSchedules(fixtures(friday),friday)),/1:30 PM/)
 })

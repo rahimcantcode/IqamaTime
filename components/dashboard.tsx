@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useMemo, useEffect } from 'react'
+import { offlineKey, offlineSchedules } from '@/lib/offline-schedules'
 import { useRouter } from 'next/navigation'
 import { dallasDate, dallasMinutes } from '@/lib/dallas-date'
 import { MasjidWithPrayers, PrayerCardData, MasjidIqamaTime, PrayerKey, AdhanTimes } from '@/types'
@@ -33,6 +34,12 @@ export default function Dashboard({ data: all, adhanTimes }: Props) {
   const data = useMemo(() => all.filter(row => !row.friday_only), [all])
   const extraFriday = useMemo(() => all.filter(row => row.friday_only), [all])
   const router = useRouter()
+  useEffect(() => {
+    try {
+      const saved = offlineSchedules(all,new Date())
+      if (saved.length) localStorage.setItem(offlineKey,JSON.stringify(saved))
+    } catch { /* Private browsing or full storage must not block live schedules. */ }
+  }, [all])
   const [clock, setClock] = useState(() => new Date())
   useEffect(() => {
     const tick = setInterval(() => setClock(new Date()), 30000)
@@ -145,7 +152,7 @@ export default function Dashboard({ data: all, adhanTimes }: Props) {
         choose={chooseMasjids}
       />
 
-      {!data.length && <p role="status" className="mx-5 rounded-xl bg-white p-4 text-sm">Prayer data is temporarily unavailable. Please check your masjid website.</p>}
+      {!data.length && <p role="status" className="mx-5 rounded-xl bg-white p-4 text-sm">Prayer data is temporarily unavailable. <a href="/offline.html" className="underline">Check saved times</a> or visit your masjid website.</p>}
       <FirstVisitGuide />
       <BottomNav />
     </main>

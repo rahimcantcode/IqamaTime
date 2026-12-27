@@ -1,7 +1,8 @@
-const CACHE_NAME     = 'iqamatime-v4'
+const CACHE_NAME     = 'iqamatime-v5'
 const OFFLINE_URL    = '/offline.html'
 const STATIC_ASSETS  = [
   '/offline.html',
+  '/offline.js',
   '/manifest.json',
   '/icons/icon-192.png',
   '/icons/icon-512.png',

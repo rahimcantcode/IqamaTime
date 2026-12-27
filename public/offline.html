@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-  <title>IqamaTime — Offline</title>
+  <title>IqamaTime | Saved times</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -32,7 +32,8 @@
       color: rgba(52,211,153,0.8);
       letter-spacing: 0.05em;
     }
-    button {
+    .retry {
+      text-decoration: none;
       margin-top: 8px;
       padding: 12px 28px;
       background: rgba(16,185,129,0.15);
@@ -43,16 +44,23 @@
       font-weight: 600;
       cursor: pointer;
     }
+    select, dl { width: min(100%, 28rem); font-size: 1rem; }
+    select { color: inherit; background: #181824; border: 1px solid #787887; border-radius: 12px; padding: 12px; }
+    dl:not([hidden]) { display: grid; grid-template-columns: 1fr auto; gap: 12px; }
+    dt { text-align: left; }
+    dt::first-letter { text-transform: uppercase; }
+    dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+    p { max-width: 28rem; color: #c5c5d0; }
   </style>
 </head>
 <body>
   <img class="icon" src="/icons/icon-192.png" alt="IqamaTime"/>
   <p class="arabic">بِسْمِ اللَّهِ</p>
-  <h1>You're Offline</h1>
-  <p>
-    IqamaTime needs a connection to load prayer times.<br/>
-    Please check your internet and try again.
-  </p>
-  <button onclick="window.location.reload()">Try Again</button>
+  <h1>Saved prayer times</h1>
+  <p id="status" role="status">No saved schedule for today. Please reconnect or check with your masjid.</p>
+  <select hidden aria-label="Choose masjid" id="masjid"></select>
+  <dl hidden id="times"></dl>
+  <a class="retry" href="/">Try again</a>
+  <script src="/offline.js"></script>
 </body>
 </html>
