@@ -191,3 +191,24 @@ test('Annoor uses the second column group and checks the full civil date',()=>{
   assert.throws(()=>parseDFW(71,text,'2026-12-26'))
   assert.throws(()=>parseDFW(71,text.replace('Azan Time','Iqamah Time'),date))
 })
+
+test('Masjid Al-Islam reads its dedicated iqamah table and rejects malformed or swapped times', () => {
+  const source = catalog.find(s => s.id === 55)!
+  assert.equal(source.url, 'https://masjidalislam.org/prayer-times')
+  const table = `Prayer Adhan Iqamah
+    Fajr 6:15 AM 6:45 AM
+    Sunrise 7:28 AM -
+    Dhuhr 12:28 PM 1:45 PM
+    Asr 3:10 PM 3:30 PM
+    Maghrib 5:29 PM 10 min after Adhan
+    Isha 6:42 PM 7:00 PM
+    Jumu'ah 1:45 PM -`
+  const parse = (text: string) => parseDFW(source.id, text, '2026-12-27', 1049)
+  assert.deepEqual(parse(table), {
+    fajr: '6:45 AM', dhuhr: '1:45 PM', asr: '3:30 PM', maghrib: '5:39 PM', isha: '7:00 PM',
+    jummah1: '1:45 PM', jummah2: null, jummah3: null,
+  })
+  assert.equal(parse(table.replace('7:00 PM', '7:15 PM')).isha, '7:15 PM')
+  assert.throws(() => parse(table.replace('7:00 PM', '7:0 PM')), /missing isha/)
+  assert.throws(() => parse(table.replace('Adhan Iqamah', 'Iqamah Adhan')), /columns changed/)
+})

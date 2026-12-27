@@ -79,6 +79,9 @@ function checkDate(text: string, date: string) {
 
 export function parseDFW(id: number, raw: string, date: string, sunset?: number): TimesOnly {
   let text = compact(raw)
+  if (id === 55 && !/^Prayer Adhan Iqamah /i.test(text)) {
+    throw Error('Masjid Al-Islam prayer columns changed')
+  }
   if(id===71) {
     const d = new Date(date+'T12:00:00Z')
     const labels = ['day','month','weekday','year'].map(k =>

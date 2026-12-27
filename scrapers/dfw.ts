@@ -38,6 +38,10 @@ async function readSchedule(page: Page, s: Source, homepage = false) {
   const embedded = s.adapter==='sufaraa'
   const res = await page.goto(homepage || embedded ? s.url : s.widget ?? s.url, {waitUntil:'domcontentloaded', timeout:32000})
   if(!res?.ok()) throw Error('Prayer page HTTP '+res?.status())
+  if (s.adapter === 'masjid-al-islam') {
+    // The official timetable renders after the Dallas adhan request finishes.
+    return page.locator('#prayer-table table').innerText({timeout:16000})
+  }
   if(embedded) {
     // Both addresses share a page. Require the city immediately above the chosen frame.
     const frame = page.locator('iframe[src^="'+s.widget+'"]')
@@ -187,6 +191,9 @@ async function runOne(browser: Browser, s: Source) {
         if(!alternate.ok()) throw Error('Wylie calendar HTTP '+alternate.status())
         times=parseDFW(s.id,wylieCalendar(await alternate.text(),date),date,sunset)
       }
+    } else if (s.adapter === 'masjid-al-islam') {
+      // Only accept the table, never unrelated times from the page body on retry.
+      times = parseDFW(s.id, text, date, sunset)
     } else if(s.adapter==='faithful') {
       try {
         times=parseDFW(s.id,text,date,sunset)

@@ -4,7 +4,6 @@ import { ArrowUpRight, Navigation } from 'lucide-react'
 import { MasjidIqamaTime } from '@/types'
 import { compareTimesAsc } from '@/scrapers/normalizeTime'
 import { dallasMinutes } from '@/lib/dallas-date'
-import { parseTime } from '@/lib/prayer-utils'
 
 const MASJID_LABELS: Record<string, { short: string; full: string }> = {
   'EPIC Masjid':                          { short: 'EPIC',   full: 'East Plano Islamic Center' },
@@ -30,24 +29,23 @@ interface Props {
   accentColor: string
 }
 
+function past(time: string) {
+  const match = time.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i)
+  if (!match) return false
+  return ((Number(match[1]) % 12) + (match[3].toUpperCase() === 'PM' ? 12 : 0)) * 60 +
+    Number(match[2]) < dallasMinutes(new Date())
+}
+
 export default function MasjidList({iqamaTimes, isJummah = false, accentColor}: Props) {
-  const minute = isJummah ? dallasMinutes(new Date()) : 0
   const sorted = [...iqamaTimes].sort((a,b) =>
     Number(!!a.stale) - Number(!!b.stale) || compareTimesAsc(a.iqama,b.iqama))
   if (!sorted.length) return null
   return <ul className="schedule">
     {sorted.map(({masjid,iqama,iqama2,iqama3,isPast,stale,sourceUrl}) => {
       const label = MASJID_LABELS[masjid.name]
-      const times = (isJummah ? [iqama, iqama2, iqama3] : [iqama])
-        .filter((time): time is string => !!time)
-        .map(time => {
-          const parts = isJummah && parseTime(time.replace(/^~/, ''))
-          const passed = isJummah ? !!parts && parts[0] * 60 + parts[1] < minute : isPast
-          return { time, past: !stale && passed }
-        })
-      const allPast = times.length > 0 && times.every(t => t.past)
+      const times = (isJummah ? [iqama,iqama2,iqama3] : [iqama]).filter(Boolean)
       const destination = isJummah && masjid.friday_venue || masjid.name + ', ' + masjid.city + ', TX'
-      return <li key={masjid.id} data-past={allPast || undefined}>
+      return <li key={masjid.id}>
         <a className="flex min-h-11 min-w-0 flex-1 flex-col justify-center" href={sourceUrl || masjid.website_url}
           target="_blank" rel="noopener noreferrer">
           <strong>{label?.full ?? masjid.name}</strong>
@@ -61,12 +59,10 @@ export default function MasjidList({iqamaTimes, isJummah = false, accentColor}: 
           {stale && <small>Previous day · Verify with masjid</small>}
         </a>
         <div className="flex flex-col items-end gap-1 text-right" style={{color:accentColor}}>
-          {times.length ? times.map(({time, past}, i) =>
-            <div key={i} data-past={past || undefined}>
-              <b className={stale ? 'text-amber-900' : ''}>{time}</b>
-              {past && <span className="past-label">Past</span>}
-            </div>
-          ) : <span>Not listed</span>}
+          {times.length ? times.map((time,i) => time &&
+            <div key={i}>{(isJummah ? past(time) : isPast) && !stale && <span className="block">Past</span>}
+              <b className={stale ? 'text-amber-900' : ''}>{time}</b></div>) :
+            <span>Not listed</span>}
         </div>
         <a aria-label={'Directions to '+masjid.name} className="round-btn" target="_blank" rel="noopener noreferrer"
           href={'https://maps.apple.com/?daddr='+encodeURIComponent(destination)}><Navigation size={17}/></a>
