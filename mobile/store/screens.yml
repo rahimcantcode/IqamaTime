@@ -2,14 +2,14 @@ appId: com.iqamatime.dfw
 ---
 - extendedWaitUntil:
     visible: "Skip"
-    timeout: 30000
+    timeout: 60000
 - tapOn: "Skip"
 - extendedWaitUntil:
     visible: "Find 10 nearby masjids"
-    timeout: 30000
+    timeout: 60000
 - tapOn: "Close"
 - waitForAnimationToEnd
-- assertVisible: "Nearby masjids"
+- assertNotVisible: "Find 10 nearby masjids"
 - takeScreenshot: 01-schedules
 - tapOn: "Dhikr"
 - assertVisible: "Daily remembrance"

@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: native-ios-${{ github.ref }}
@@ -38,22 +39,47 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
+      - name: Look for the preceding build on a listing-only change
+        id: reuse
+        if: github.event.action == 'synchronize' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'release/iphone')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          diff=$(gh api "$repo/compare/$BEFORE...$AFTER" 2>/dev/null) || exit 0
+          jq -e '.status=="ahead" and (.files|length)>0 and (.files|length)<300 and
+            all(.files[]; .filename|test("^(mobile/store/|deploy/ios-release[.]|[.]github/workflows/ios[.]yml$)"))' <<<"$diff" >/dev/null || exit 0
+          id=$(gh api "$repo/actions/runs?head_sha=$BEFORE&event=pull_request" --jq '.workflow_runs[]|select(.name=="iPhone app")|.id' | head -1) || exit 0
+          [ -n "$id" ] || exit 0
+          gh run download "$id" --repo "$GITHUB_REPOSITORY" -n IqamaTime-simulator -D "$RUNNER_TEMP/from-pr" || exit 0
+          out="$RUNNER_TEMP/iqama/Build/Products/Release-iphonesimulator"
+          mkdir -p "$out"
+          ditto -x -k "$RUNNER_TEMP/from-pr/IqamaTime-simulator.zip" "$out"
+          codesign --verify "$out/IqamaTime.app"
+          echo 'available=true' >> "$GITHUB_OUTPUT"
       - name: Install locked dependencies
+        if: steps.reuse.outputs.available != 'true'
         run: |
           npm ci --prefix .. --ignore-scripts --no-audit
           npm ci --no-audit
       - name: Check types and run mobile tests
+        if: steps.reuse.outputs.available != 'true'
         run: |
           npm run typecheck
           npm test
           npm audit --audit-level=high
       - name: Generate iOS project and install pods
+        if: steps.reuse.outputs.available != 'true'
         run: |
           xcodebuild -version
           npx expo prebuild --platform ios --no-install
           cd ios
           pod install --silent || pod install --repo-update
       - name: Compile standalone iOS simulator app
+        if: steps.reuse.outputs.available != 'true'
         run: |
           set -o pipefail
           # Keep Xcode’s local simulator signing so Keychain access has an app identity.
@@ -142,3 +168,13 @@ jobs:
           path: mobile/listing/*.jpg
           if-no-files-found: error
           retention-days: 30
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: screenshot-diagnostics
+          path: |
+            mobile/store-output/**/*.png
+            mobile/store/*.png
+          if-no-files-found: ignore
+          retention-days: 1
