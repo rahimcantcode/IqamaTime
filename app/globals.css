@@ -17,6 +17,7 @@
   --text-primary: #172f27;
   --text-secondary: #53645c;
   --text-muted: #59645e;
+  --past: #686e69;
   --accent: #8FAE93;
   --accent-dark: #163f35;
   --gold: #C8A951;
@@ -267,6 +268,17 @@ main h1, .heading { font: 500 2.05rem/1.14 var(--display); color: var(--forest);
 .place-pin span, .map-frame .place-count { background:white; box-shadow:0 2px 9px #0d2a2540; padding:.47rem .72rem; border-radius:2rem; border:1px solid #163f3560 }
 .map-frame .place-count, .place-pin.chosen span { background:var(--forest); color:white; border:2px solid white }
 .place-pin.chosen span { outline:3px solid #ae812e }
+.place-pin:not(.chosen) .past-label { background:#f3f2ec; border-color:#c4c9c3 }
+.past-label, .schedule li .past-label {
+  display:block;
+  margin:0;
+  font-size:.65625rem;
+  line-height:1.15;
+  letter-spacing:.02em;
+  font-weight:500;
+  color:var(--past);
+}
+.place-pin.chosen .past-label { color:white }
 .place-sheet { flex:none; border-radius:18px; padding:1rem 1rem .4rem; background:var(--paper); border:1px solid var(--border); max-height:37dvh; overflow:auto }
 .tile-error { position:absolute; z-index:1100; bottom:26px; left:10px; right:10px; box-shadow:0 1px 8px #071f1c33 }
 @media (max-height:520px) { .discovery { display:block } .discovery>* { margin-bottom:.5rem } .map-frame { height:63dvh } .place-sheet { max-height:none } }
@@ -275,6 +287,9 @@ main h1, .heading { font: 500 2.05rem/1.14 var(--display); color: var(--forest);
 .schedule small { color:#8c4818 }
 .schedule .round-btn { background:#e6ede6; border:none }
 .schedule b { font-size:.94rem; white-space:nowrap }
+.schedule [data-past], .schedule li[data-past] span { color:var(--past) }
+.schedule [data-past] b, .schedule li[data-past] strong { font-weight:500 }
+.schedule li[data-past] .round-btn { color:var(--past); background:#ebece6 }
 .quick-links { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0 .6rem }
 .quick-links section, .quick-links details[open] { width:100% }
 .quick-links summary { color:var(--forest); min-height:44px; display:flex; align-items:center; gap:.4rem; padding:0 }

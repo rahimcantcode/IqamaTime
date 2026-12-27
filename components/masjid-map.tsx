@@ -56,6 +56,7 @@ export default function MasjidMap({ places, selected, onSelect, onList }: Props)
     for (const {row, time, point} of places) {
       if (!point) continue
       const tag = document.createElement('span')
+      if (time === 'Past') tag.className = 'past-label'
       tag.textContent = time.replace(/\s*[AP]M$/i,'')
       const marker = L.marker(point, {
         title: row.name + ' · ' + time,

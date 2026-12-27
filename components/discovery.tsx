@@ -64,7 +64,7 @@ function Explorer({rows, prayer, now}: Props) {
         <button className="library-row w-full text-left" aria-expanded={selected === place.row.id}
           onClick={() => select(selected === place.row.id ? '' : place.row.id)}>
           <div className="flex-1">{place.row.name}<p className="muted">{place.row.city}</p></div>
-          <strong>{place.time}</strong>
+          <strong className={place.time === 'Past' ? 'past-label' : undefined}>{place.time}</strong>
         </button>
         {chosen === place && <Profile place={chosen} now={now} prayer={prayer}/>}
       </div>)}
@@ -85,7 +85,7 @@ function Profile({place, now, prayer}: {place: Place, now: Date, prayer: PrayerM
   const today = dallasDate(now)
   return <section className="place-sheet">
     <div className="flex justify-between gap-3">
-      <h3 className="font-bold">{row.name}</h3><strong className="shrink-0">{time}</strong>
+      <h3 className="font-bold">{row.name}</h3><strong className={time === 'Past' ? 'past-label' : 'shrink-0'}>{time}</strong>
     </div>
     <p className="muted">{[venue,row.city].filter(Boolean).join(', ')}</p>
     {friday && <p className="muted">{row.friday_kind ?? 'Service'} {row.friday_note}</p>}
