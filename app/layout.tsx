@@ -65,7 +65,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-full bg-[--background] text-[--text-primary]">
         {children}
         <Script id="register-service-worker" strategy="afterInteractive">
-          {`if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{});})}`}
+          {`if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+              .catch(() => console.warn('Offline schedules unavailable in this browser.'))
+          }`}
         </Script>
       </body>
     </html>
