@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { ChevronDown, List } from 'lucide-react'
 import { formatDate, formatTime } from '@/lib/utils'
 import { getHijriDate, timeStrToDate, formatCountdownText } from '@/lib/prayer-utils'
@@ -40,7 +41,11 @@ export default function AppHeader({ card, isNext, onSettingsOpen }: Props) {
       </button>
     </div>
     <p className="muted mb-3" suppressHydrationWarning>{formatDate(now)} · {formatTime(now)}</p>
-    <div className="courtyard">
+    <div className="courtyard" data-prayer={prayer.key}>
+      <div className="prayer-art">
+        <Image src={friday ? '/art/courtyard.webp' : `/art/${prayer.key}.webp`}
+          alt="" fill unoptimized loading="eager" fetchPriority="high" />
+      </div>
       <p className="eyebrow">{isNext && remaining > 0 ? nextLabel : label}</p>
       <p className="mt-2 text-lg font-semibold">{prayer.displayName}</p>
       {target && <strong>{adhanTime}</strong>}

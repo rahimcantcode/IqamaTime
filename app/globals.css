@@ -213,7 +213,42 @@ main h1, .heading { font: 500 2.05rem/1.14 var(--display); color: var(--forest);
 
 .brand { font-family:var(--display); font-size:1.75rem; font-weight:700; display:flex; align-items:center; gap:.5rem }
 .brand::before { content:''; width:1rem; height:1.34rem; border:2px solid #936b30; border-radius:70% 70% 0 0 }
-.courtyard { color:#fff; background:linear-gradient(90deg,#082e27fa,#082e27cd 39%,#082e2730 91%),url(/art/courtyard.webp) 65% 56%/cover,var(--forest); border-radius:22px; padding:1rem 1.25rem; font-size:.85rem; font-weight:500; min-height:9rem; display:flex; flex-direction:column; justify-content:center; text-shadow:0 1px 3px #082e2777 }
+/* Keep the illustration's focal point clear of the prayer name and time. */
+.courtyard {
+  --shade: 8 46 39;
+  --focus: 65% 56%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: rgb(var(--shade));
+  color: white;
+  border-radius: 22px;
+  padding: 1rem 1.25rem;
+  font-size: .85rem;
+  font-weight: 500;
+  min-height: 9rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-shadow: 0 1px 3px #081e2377;
+}
+.courtyard[data-prayer="fajr"] { --shade: 30 46 72; --focus: 70% 39% }
+.courtyard[data-prayer="dhuhr"] { --shade: 9 57 47; --focus: 75% 52% }
+.courtyard[data-prayer="asr"] { --shade: 65 48 26; --focus: 70% 64%; --edge: 12% }
+.courtyard[data-prayer="maghrib"] { --shade: 78 33 47; --focus: 50% 51%; --edge: 34% }
+.courtyard[data-prayer="isha"] { --shade: 9 30 52; --focus: 65% 11%; --edge: 24% }
+.prayer-art { position: absolute; inset: 0 0 0 var(--edge, 0%); z-index: -2 }
+.prayer-art img { object-fit: cover; object-position: var(--focus) }
+.courtyard::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg,
+    rgb(var(--shade)) var(--edge, 0%),
+    rgb(var(--shade) / .81) clamp(43%, 10rem, 55%),
+    rgb(var(--shade) / .10) 72%, transparent);
+}
 .courtyard strong { font:600 clamp(1.9rem,9vw,2.55rem)/1.15 var(--display); letter-spacing:-.035em; margin-bottom:.35rem }
 .prayer-switch { display:grid; gap:4px; margin:.8rem 0 .4rem; grid-template-columns:repeat(5,minmax(0,1fr)) }
 .prayer-switch button { padding:.58rem 0; border-radius:14px; background:var(--paper); color:var(--forest); border:1px solid var(--border); font-size:clamp(.65rem,2.98vw,.81rem); font-weight:600 }
