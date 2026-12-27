@@ -1,10 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
-import { Pressable, RefreshControl, ScrollView, StatusBar, Text, View } from 'react-native'
+import {
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StatusBar,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { dallasDate } from '../lib/dallas-date'
 import { Home, Masjids, Schedule, type Page } from './src/Home'
-import { Compass } from './src/Places'
+import { useHomeFonts, mint } from './src/Courtyard'
+import { Qibla } from './src/Places'
 import { Reading } from './src/Reading'
 import { Library, Updates } from './src/Library'
 import { Guide, Sheet } from './src/Panels'
@@ -13,7 +22,7 @@ import { Reveal, useReducedMotion } from './src/Motion'
 import { Progress } from './src/Progress'
 import { site } from './src/feed'
 import { useFeed } from './src/useFeed'
-import { Button, forest, Icon, line, muted, openURL, s, sage, stamp } from './src/ui'
+import { Button, forest, Icon, muted, openURL, s, stamp } from './src/ui'
 
 const tabs = [
   ['Progress', 'trending-up'],
@@ -26,6 +35,7 @@ type Tab = (typeof tabs)[number][0]
 const guideKey = 'iqama.guide.v1'
 
 function Main() {
+  const { width } = useWindowDimensions()
   const [tab, setTab] = useState<Tab>('Home')
   const [page, setPage] = useState<Page | 'Reading' | null>(null)
   const [slug, setSlug] = useState('')
@@ -79,7 +89,7 @@ function Main() {
         ? 'Using the backup schedule service.'
         : null
   return (
-    <SafeAreaView style={s.bg}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={s.bg}>
       <StatusBar barStyle="dark-content" />
       {guide && <Guide finish={finish} />}
       {book.login && (
@@ -107,7 +117,15 @@ function Main() {
         }}
         onScrollBeginDrag={() => drag.current?.()}
         style={s.flex}
-        contentContainerStyle={s.body}
+        contentContainerStyle={[
+          s.body,
+          tab === 'Home' &&
+            !page && {
+              paddingHorizontal: Math.min(24, Math.max(16, 0.05 * width)),
+              paddingTop: 16,
+              maxWidth: 672,
+            },
+        ]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         scrollEventThrottle={80}
@@ -143,7 +161,7 @@ function Main() {
             </Text>
           )}
           {tab === 'Home' && (
-            <View style={{ display: page ? 'none' : 'flex', gap: 12 }}>
+            <View style={{ display: page ? 'none' : 'flex' }}>
               <Home
                 key={dallasDate(now)}
                 book={book}
@@ -151,14 +169,11 @@ function Main() {
                 tasbih={() => open('Reading', 'post-salah')}
                 ids={ids}
                 feed={feed}
-                show={open}
                 choose={(item) => open('Schedule', item.id)}
               />
             </View>
           )}
-          {page === 'Qibla' ? (
-            <Compass />
-          ) : page === 'Reading' ? (
+          {page === 'Reading' ? (
             <Reading key={slug} slug={slug} scroll={scroll} drag={drag} height={height} />
           ) : page === 'Masjids' ? (
             <Masjids ids={ids} save={save} rows={rows} blocked={book.blocked} />
@@ -185,7 +200,7 @@ function Main() {
                   {ids.length ? ids.length + ' favorites on this phone' : 'Showing all DFW masjids'}
                 </Text>
                 <Button icon="list" label="Choose masjids" onPress={() => open('Masjids')} />
-                <Button icon="compass" label="Find Qibla" onPress={() => open('Qibla')} />
+                <Qibla settings />
               </View>
               <View style={s.card}>
                 <Text style={s.heading}>Schedule status</Text>
@@ -231,13 +246,15 @@ function Main() {
           )}
         </Reveal>
       </ScrollView>
-      <View
+      <SafeAreaView
+        edges={['bottom']}
         style={{
           flexDirection: 'row',
-          backgroundColor: '#fff',
-          borderTopColor: line,
+          backgroundColor: '#fffef9',
+          borderTopColor: '#163f3522',
           borderTopWidth: 1,
-          paddingVertical: 6,
+          paddingVertical: 5,
+          paddingHorizontal: 4,
         }}
       >
         {tabs.map(([name, icon]) => (
@@ -254,23 +271,26 @@ function Main() {
             }}
             style={[
               s.flex,
-              { alignItems: 'center', gap: 3, minHeight: 53, justifyContent: 'center' },
+              { alignItems: 'center', gap: 2, minHeight: 50, justifyContent: 'center' },
             ]}
           >
             <View
               style={{
                 borderRadius: 18,
-                paddingHorizontal: 14,
-                paddingVertical: 5,
-                backgroundColor: name === tab ? sage : 'transparent',
+                width: '88%',
+                maxWidth: 58,
+                height: 30,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: name === tab ? mint : 'transparent',
               }}
             >
               <Icon name={icon} size={21} color={name === tab ? forest : muted} />
             </View>
             <Text
               style={{
-                fontSize: 11,
-                fontWeight: name === tab ? '700' : '500',
+                fontSize: Math.max(10, Math.min(12, width * 0.0294)),
+                fontFamily: name === tab ? 'InterBold' : 'InterMedium',
                 color: name === tab ? forest : muted,
               }}
             >
@@ -278,14 +298,11 @@ function Main() {
             </Text>
           </Pressable>
         ))}
-      </View>
+      </SafeAreaView>
     </SafeAreaView>
   )
 }
 export default function App() {
-  return (
-    <SafeAreaProvider>
-      <Main />
-    </SafeAreaProvider>
-  )
+  const [ready, error] = useHomeFonts()
+  return <SafeAreaProvider>{ready || error ? <Main /> : <View style={s.bg} />}</SafeAreaProvider>
 }

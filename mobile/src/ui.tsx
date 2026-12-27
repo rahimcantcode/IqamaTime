@@ -38,6 +38,18 @@ export const forest = '#153F35',
   sage = '#E2EDE4',
   line = '#E1E6DF',
   gold = '#946127'
+export function MasjidPattern() {
+  return (
+    <Image
+      testID="masjid-pattern"
+      accessible={false}
+      pointerEvents="none"
+      source={art.lattice}
+      style={[StyleSheet.absoluteFill, { opacity: 0.075 }]}
+      contentFit="cover"
+    />
+  )
+}
 export const serif = Platform.select({ ios: 'Georgia', default: 'Georgia, serif' })
 export const s = StyleSheet.create({
   flex: { flex: 1 },

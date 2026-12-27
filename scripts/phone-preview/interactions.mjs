@@ -133,6 +133,53 @@ try {
   await click('Continue')
   await click('Continue')
   await click('Get started')
+  if (await t('Find 10 nearby masjids').count()) await click('Close')
+  const find = page.getByRole('button', { name: 'Find Qibla', exact: true })
+  const closeQibla = page.getByRole('button', { name: 'Close Qibla', exact: true })
+  const size = page.viewportSize()
+  for (const width of [320, 375, 440, size.width]) {
+    await page.setViewportSize({ width, height: width === 440 ? 956 : size.height })
+    await snap('home-' + width)
+    const rect = await find.boundingBox()
+    const hijri = await page.getByTestId('hijri-date').boundingBox()
+    assert.ok(Math.abs(rect.x + rect.width / 2 - width / 2) < 2 && rect.height >= 44)
+    assert.ok(rect.y > hijri.y + hijri.height && rect.y - hijri.y - hijri.height <= 10)
+    if (feed) {
+      const rail = await page.getByRole('button', { name: /^Fajr adhan/ }).boundingBox()
+      assert.ok(rail.y > rect.y + rect.height && rail.y - rect.y - rect.height < 16)
+      assert.equal(await page.getByRole('button', { name: 'Qibla', exact: true }).count(), 0)
+      assert.ok((await t('Nearby masjids').boundingBox()).y > rail.y)
+      assert.ok((await t('Map').boundingBox()).y > rail.y)
+    }
+  }
+  if (feed) {
+    const prayers = page
+      .getByRole('button', { name: / (adhan|service) / })
+      .filter({ has: page.getByTestId('masjid-pattern') })
+    assert.equal(await prayers.count(), 5)
+    const original = (
+      await prayers.evaluateAll((items) => items.map((i) => i.getAttribute('aria-pressed')))
+    ).indexOf('true')
+    assert.ok(original >= 0)
+    for (const i of [0, 1, 2, 3, 4, original]) {
+      await prayers.nth(i).tap()
+      await prayers.nth(i).and(page.locator('[aria-pressed="true"]')).waitFor()
+      assert.equal(await prayers.nth(i).getAttribute('aria-pressed'), 'true')
+      assert.equal(
+        await page
+          .locator('[aria-pressed="true"]')
+          .filter({ has: page.getByTestId('masjid-pattern') })
+          .count(),
+        1,
+      )
+    }
+    console.log('Checked all five patterned prayer buttons and active state')
+  }
+  await find.tap()
+  await t('Qibla direction').waitFor()
+  await snap('qibla')
+  await closeQibla.tap()
+  await t('Qibla direction').waitFor({ state: 'hidden' })
   await snap('home')
   await tab('Dhikr')
   await snap('dhikr')
@@ -252,18 +299,30 @@ try {
       await t('Close flyer').waitFor({ state: 'hidden' })
     }
     await tab('Home')
-    await click('DFW Masjids')
+    await click('Nearby masjids')
     await page.getByLabel('DFW ZIP code').fill('75230')
     await click('Use ZIP')
-    await t('10 favorites').waitFor()
-    await click('Back')
     const schedules = page.getByRole('button', { name: /^Schedule for / })
+    await t('Showing 10 nearby masjids with current times.').waitFor()
     assert.equal(await schedules.count(), 10)
+    const dismiss = () => page.getByRole('button', { name: 'Close Select masjids' }).click()
+    await click('DFW Masjids')
+    await t('10 favorites').waitFor()
     await click('Show all')
-    await page.getByRole('button', { name: 'Search masjids' }).click()
+    await dismiss()
+    assert.equal(
+      await schedules.count(),
+      JSON.parse(feed).schedules.filter((r) => !r.friday_only).length,
+    )
+    await click('DFW Masjids')
+    await click('Favorites')
+    await dismiss()
+    assert.equal(await schedules.count(), 10)
+    await click('Map')
     await page.getByPlaceholder('Search masjid or city').fill('east plano islamic')
-    assert.equal(await schedules.count(), 1)
-    await schedules.first().click()
+    const results = page.getByRole('button', { name: /^Explore / })
+    assert.equal(await results.count(), 1)
+    await results.first().click()
     await t('Directions in Maps').waitFor()
     await snap('schedule')
     await click('Back')
@@ -296,7 +355,8 @@ try {
       .first()
       .waitFor()
     await snap('swipe')
-    if (await t('Dhuhr iqama').count()) await click('Jumu’ah')
+    const fridayButton = page.getByRole('button', { name: /^Jumu’ah · / })
+    await fridayButton.click()
     if (JSON.parse(feed).schedules.some((x) => x.friday_only)) {
       await page
         .getByText(/More Friday prayers/)
@@ -308,8 +368,15 @@ try {
         .waitFor()
       await snap('friday')
     }
-    await click('Qibla')
-    await snap('qibla')
+    await fridayButton.click()
+    await find.click()
+    await t('Qibla direction').waitFor()
+    await closeQibla.click()
+    await page
+      .getByText(/^(Dhuhr iqama|Friday services)$/)
+      .first()
+      .waitFor()
+    assert.equal(await schedules.count(), 10)
   }
   await verifyLibrary()
   // In the isolated test context, simulate an unreadable local record.
