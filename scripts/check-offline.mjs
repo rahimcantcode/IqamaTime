@@ -11,7 +11,8 @@ const port = '3625'
 const site = 'http://127.0.0.1:'+port
 const daily = Object.keys(JSON.parse(readFileSync('data/dfw-coordinates.json','utf8')))
 const browser = await webkit.launch()
-const server = spawn(process.execPath, ['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p',port], {stdio:'inherit'})
+const fixture = process.argv.includes('--fixture') ? ['--import','./scripts/schedule-fixture.mjs'] : []
+const server = spawn(process.execPath, [...fixture,'node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p',port], {stdio:'inherit'})
 try {
   for (let i=0; i<60; i++) {
     if (server.exitCode !== null) throw Error('Could not start the local test server')
@@ -24,6 +25,26 @@ try {
   // Never register the worker in this test. Detect missed startup on a clean profile.
   await page.waitForFunction(() => navigator.serviceWorker?.controller &&
     localStorage.getItem('iqamatime:public-schedules:v1'))
+  for (const mode of ['full','blocked']) {
+    const isolated = await browser.newContext({ ...devices['iPhone 13'], serviceWorkers:'block' })
+    const guest = await isolated.newPage()
+    const errors = []
+    guest.on('pageerror',error=>errors.push(error.name))
+    await guest.addInitScript(mode=>{
+      if (mode==='blocked') Object.defineProperty(window,'localStorage',{
+        get(){ throw new DOMException('Storage blocked','SecurityError') }
+      })
+      else Storage.prototype.setItem=()=>{ throw new DOMException('Full','QuotaExceededError') }
+    },mode)
+    await guest.goto(site)
+    const skip=guest.getByRole('button',{name:'Skip',exact:true})
+    await skip.click()
+    await skip.waitFor({state:'hidden'})
+    await guest.getByRole('button',{name:'Nearby masjids'}).waitFor()
+    assert.deepEqual(errors,[])
+    await isolated.close()
+    console.log('Guide dismissed with storage',mode)
+  }
   // Stop only this test's server. WebKit's simulated offline mode can bypass the worker.
   const stopped = once(server,'exit')
   assert.ok(server.kill('SIGTERM'))

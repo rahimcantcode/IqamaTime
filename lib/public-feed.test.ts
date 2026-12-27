@@ -118,3 +118,18 @@ test('a phone link cannot block the rest of the community feed',()=>{
   assert.deepEqual(exportEvents([invalid,event],now),publicEvents([event],now))
   assert.throws(()=>exportEvents([invalid],now))
 })
+
+test('50 concurrent dashboard requests share one adhan fallback when the CDN is off', async t=>{
+  const saved=process.env.IQAMA_FEED_ORIGIN
+  delete process.env.IQAMA_FEED_ORIGIN
+  t.after(()=>{if(saved!==undefined)process.env.IQAMA_FEED_ORIGIN=saved})
+  let count=0
+  t.mock.method(globalThis,'fetch',async (input:RequestInfo | URL)=>{
+    if(String(input).includes('api.aladhan.com')) count++
+    return new Response(null,{status:400})
+  })
+  const {dashboardData}=await import('./public-data')
+  const replies=await Promise.all(Array.from({length:50},()=>dashboardData()))
+  assert.equal(replies.length,50)
+  assert.equal(count,1)
+})

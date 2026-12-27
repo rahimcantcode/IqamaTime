@@ -1,5 +1,5 @@
 import { createServerSupabaseClient } from '@/lib/supabase-server'
-import { dallasDate, dallasMinutes } from '@/lib/dallas-date'
+import { dallasDate, dallasMinutes, refreshCutoff } from '@/lib/dallas-date'
 import coordinates from '@/data/dfw-coordinates.json'
 
 export const dynamic = 'force-dynamic'
@@ -15,6 +15,8 @@ export async function GET() {
     const db = await createServerSupabaseClient()
     const { count, error } = await db.from('prayer_times')
       .select('masjids!inner(name)', {head:true, count:'exact'})
+      .gte('scraped_at',refreshCutoff(now).toISOString())
+      .lte('scraped_at',new Date(+now+60000).toISOString())
       .eq('date',date).eq('masjids.active',true).in('masjids.name',expected)
       .not('fajr','is',null).not('asr','is',null).not('maghrib','is',null).not('isha','is',null)
     reachable = !error && count !== null

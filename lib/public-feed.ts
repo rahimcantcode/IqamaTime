@@ -1,4 +1,4 @@
-import { dallasDate, dallasMinutes } from './dallas-date'
+import { dallasDate, freshObservation, refreshCutoff } from './dallas-date'
 import { inspectSchedules, roster } from '../scripts/health'
 import coordinates from '../data/dfw-coordinates.json'
 import { parseTime } from './prayer-utils'
@@ -22,19 +22,8 @@ function timestamp(raw: string, now: Date) {
   return raw
 }
 
-// One hour of scheduling grace after each expected full refresh.
-// A newer upload must never reset the age of an old schedule.
-function dueMinute(now: Date) {
-  const day = new Date(dallasDate(now)+'T12:00:00Z').getUTCDay()
-  const runs = [12,192]
-  if (day === 4) runs.push(1155)
-  if (day === 5) runs.push(460,610)
-  return runs.filter(m => m+60 <= dallasMinutes(now)).at(-1) ?? 0
-}
-
-function schedule(t: PrayerTimes, source: string, now: Date, due: number): PrayerTimes {
-  const checked = new Date(timestamp(t.scraped_at,now))
-  if (dallasDate(checked) !== dallasDate(now) || dallasMinutes(checked) < due) {
+function schedule(t: PrayerTimes, source: string, now: Date, due: Date): PrayerTimes {
+  if (!freshObservation(t.scraped_at,due,now)) {
     throw Error('Source missed the latest refresh')
   }
   for (const value of [t.fajr,t.dhuhr,t.asr,t.maghrib,t.isha,t.jummah1,t.jummah2,t.jummah3]) {
@@ -50,7 +39,7 @@ function schedule(t: PrayerTimes, source: string, now: Date, due: number): Praye
 
 export function publicSchedules(input: MasjidWithPrayers[], now: Date) {
   if (!Array.isArray(input) || input.length !== roster.length) throw Error('Incomplete roster')
-  const due = dueMinute(now)
+  const due = refreshCutoff(now)
   const rows = input.map((r): MasjidWithPrayers => {
     const s = directory.get(r.name)
     if (!s || r.active !== true || !r.prayer_times || r.friday_only !== (s.adapter === 'friday-only')) {
