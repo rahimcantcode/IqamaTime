@@ -236,12 +236,22 @@ function Main() {
                   links open in other apps.
                 </Text>
                 <Button
+                  icon="shield"
+                  label="Privacy policy"
+                  onPress={() => openURL('https://iqamatime-iphone.vercel.app/privacy.html')}
+                />
+                <Button
+                  icon="help-circle"
+                  label="Help and support"
+                  onPress={() => openURL('https://iqamatime-iphone.vercel.app/support.html')}
+                />
+                <Button
                   icon="external-link"
                   label="Open web profile"
                   onPress={() => openURL(site + '/progress')}
                 />
               </View>
-              <Text style={[s.note, s.center]}>IqamaTime · DFW · 0.1.0</Text>
+              <Text style={[s.note, s.center]}>IqamaTime · DFW · 1.0.0</Text>
             </>
           )}
         </Reveal>

@@ -1,7 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { calendarWeek, score } from '../src/history'
-import { authenticate, loadAccount, updatePrayer, updateFavorites } from '../src/profile'
+import {
+  deleteOwnProfile,
+  authenticate,
+  loadAccount,
+  updatePrayer,
+  updateFavorites,
+} from '../src/profile'
 import { MORNING_ADHKAR_DETAIL, EVENING_ADHKAR_DETAIL } from '../../lib/morning-evening-adhkar'
 import { POST_SALAH_DHIKR_DETAIL } from '../../lib/post-salah-dhikr'
 import { DHIKR_DETAIL_CONTENT } from '../../lib/dhikr-data'
@@ -82,4 +88,29 @@ test('profile reads and writes use session-scoped RPCs including Friday undo', a
   await updateFavorites(session, [])
   assert.deepEqual(bodies.get('save_private_user_settings').p_selected_masjid_ids, [])
   await assert.rejects(updatePrayer(a, '2026-12-28', 0, true))
+})
+
+test('profile deletion requires a PIN and a positive server acknowledgement', async (t) => {
+  const session = { username: 'sample', userId: 'fixture', sessionToken: 'token' }
+  let requests = 0
+  t.mock.method(globalThis, 'fetch', async (url: string, opts: RequestInit) => {
+    requests++
+    assert.equal(url.split('/').pop(), 'delete_own_profile')
+    assert.deepEqual(JSON.parse(String(opts.body)), {
+      p_user_id: 'fixture',
+      p_session_token: 'token',
+      p_pin_hash: 'digest',
+    })
+    return Response.json([false, {}, true][requests - 1])
+  })
+  const digest = async (value: string) => {
+    assert.equal(value, 'sample:1234')
+    return 'digest'
+  }
+  await assert.rejects(deleteOwnProfile(session, '', digest))
+  assert.equal(requests, 0)
+  await assert.rejects(deleteOwnProfile(session, '1234', digest))
+  await assert.rejects(deleteOwnProfile(session, '1234', digest))
+  await deleteOwnProfile(session, '1234', digest)
+  assert.equal(requests, 3)
 })

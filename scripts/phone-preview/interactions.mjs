@@ -20,6 +20,7 @@ const page = await browser.newPage({
 })
 page.setDefaultTimeout(7000)
 const failures = []
+let deletions = 0
 page.on('pageerror', (e) => {
   failures.push(e.message)
   console.log(e.message.slice(0, 110))
@@ -59,6 +60,13 @@ await page.route('**/*', (route) => {
   if (url.hostname.endsWith('.supabase.co')) {
     if (req.method() === 'OPTIONS') return route.fulfill({ ...rsp, status: 204 })
     const method = url.pathname.split('/').pop()
+    if (method === 'delete_own_profile') {
+      const body = req.postDataJSON()
+      assert.equal(body.p_user_id, 'qa')
+      assert.equal(body.p_session_token, 'test_only')
+      assert.match(body.p_pin_hash, /^[a-f0-9]{64}$/)
+      return route.fulfill({ ...rsp, json: ++deletions === 2 })
+    }
     const json =
       method === 'login_app_user'
         ? [{ out_user_id: 'qa', out_username: 'fixture', out_session_token: 'test_only' }]
@@ -279,6 +287,29 @@ try {
   await t('@fixture').waitFor()
   await click('Log out')
   await t('Log in or create a profile').waitFor()
+  await click('Log in or create a profile')
+  await page.getByLabel('Username', { exact: true }).fill('fixture')
+  await page.getByLabel('PIN', { exact: true }).fill('1234')
+  await click('Sign in')
+  await click('Delete profile')
+  await click('Keep my profile')
+  assert.equal(deletions, 0)
+  await click('Delete profile')
+  const pin = page.getByLabel('Confirm profile PIN')
+  await pin.fill('1111')
+  await click('Permanently delete profile')
+  await page
+    .getByText(/Could not confirm deletion/)
+    .first()
+    .waitFor()
+  await t('@fixture').waitFor()
+  await pin.fill('1234')
+  await click('Permanently delete profile')
+  await t('Log in or create a profile').waitFor()
+  assert.equal(deletions, 2)
+  await t('Privacy policy').waitFor()
+  await t('Help and support').waitFor()
+  console.log('Checked cancellation, rejected PIN, deletion and guest return with test responses')
   await click('How to use')
   await click('Skip')
   await tab('Updates')

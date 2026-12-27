@@ -121,6 +121,7 @@ copy(
   'fonts/Naskh.ttf',
 )
 copy('public/art/dhuhr.webp', 'art/dhuhr.webp')
-copy('scripts/phone-preview/index.html', 'index.html')
+for (const file of ['index.html', 'privacy.html', 'support.html'])
+  copy('scripts/phone-preview/' + file, file)
 copy('scripts/phone-preview/vercel.json', 'vercel.json')
 assert(readFileSync(out + '/index.html', 'utf8').includes('exps://' + host + '/ios-js.json'))
