@@ -44,7 +44,7 @@ jobs:
           const sim = require('./mobile/node_modules/@expo/cli/build/src/start/platforms/ios/simctl.js')
           sim.openUrlAsync({ udid: process.env.DEVICE }, {
             appId: 'host.exp.Exponent',
-            url: 'exps://iqamatime-iphone.vercel.app/ios-update.json'
+            url: 'exps://iqamatime-iphone.vercel.app/ios-js.json'
           }).catch(error => { console.error(error); process.exitCode = 1 })
           NODE
           sleep 35

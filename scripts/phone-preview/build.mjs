@@ -5,18 +5,23 @@ import { createHash, randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
+import { Script } from 'node:vm'
 
 const host = 'iqamatime-iphone.vercel.app'
 const base = 'https://' + host
 const out = 'mobile/dist/phone'
-const src = 'mobile/dist/preview-ios'
+const src = 'mobile/dist/preview-js'
 const read = file => JSON.parse(readFileSync(src + '/' + file, 'utf8'))
 const { bundle, assets } = read('metadata.json').fileMetadata.ios
 const modules = createRequire(resolve('mobile/package.json'))
 const { exp } = modules('@expo/config').getConfig(resolve('mobile'), { isPublicConfig: true })
 assert.equal(exp.sdkVersion, '58.0.0')
 assert(!exp.runtimeVersion, 'The preview must target the Expo Go SDK')
-assert.match(bundle, /^_expo\/static\/js\/ios\/index-[0-9a-f]+\.hbc$/)
+assert.match(bundle, /^_expo\/static\/js\/ios\/index-[0-9a-f]+\.js$/)
+// Parse without executing. Even a renamed Hermes file must fail before packaging.
+const code = new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(src + '/' + bundle))
+assert(code.length > 0 && !code.includes('\0'))
+new Script(code, { filename: bundle })
 assert(assets.length > 0)
 
 rmSync(out, { recursive: true, force: true })
@@ -37,7 +42,7 @@ const manifest = {
   id: randomUUID(),
   createdAt: new Date().toISOString(),
   runtimeVersion: 'exposdk:' + sdkVersion,
-  launchAsset: publish(bundle, null, 'hbc', 'application/javascript'),
+  launchAsset: publish(bundle, null, 'js', 'application/javascript'),
   assets: assets.map(({ path, ext }) => {
     assert.match(path, /^assets\/[a-f0-9]{32}$/)
     assert(Object.hasOwn(types, ext))
@@ -45,13 +50,13 @@ const manifest = {
   }),
   metadata: {},
   extra: {
-    scopeKey: base + '/ios-update.json',
+    scopeKey: base + '/ios-js.json',
     expoClient: { name, slug, sdkVersion, version, platforms, orientation, userInterfaceStyle, ios,
       icon: '/icon.png', iconUrl: base + '/icon.png' }
   }
 }
 assert.equal(new Set(manifest.assets.map(a => a.key)).size, assets.length)
-for (const endpoint of ['ios-update.json', 'manifest.json'])
+for (const endpoint of ['ios-js.json', 'ios-update.json', 'manifest.json'])
   writeFileSync(out + '/' + endpoint, JSON.stringify(manifest))
 
 // Vercel excludes paths containing node_modules, including the Expo web
@@ -71,4 +76,4 @@ copy('mobile/node_modules/@expo/vector-icons/build/vendor/react-native-vector-ic
 copy('public/art/dhuhr.webp', 'art/dhuhr.webp')
 copy('scripts/phone-preview/index.html', 'index.html')
 copy('scripts/phone-preview/vercel.json', 'vercel.json')
-assert(readFileSync(out + '/index.html', 'utf8').includes('exps://' + host + '/ios-update.json'))
+assert(readFileSync(out + '/index.html', 'utf8').includes('exps://' + host + '/ios-js.json'))
