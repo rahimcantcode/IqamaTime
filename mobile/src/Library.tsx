@@ -1,16 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Pressable, Text, View, ScrollView, Modal, useWindowDimensions } from 'react-native'
 import { Image } from 'expo-image'
-import * as Haptics from 'expo-haptics'
-import {
-  DHIKR_DETAIL_CONTENT,
-  DHIKR_HERO_CARD,
-  DHIKR_SECTIONS,
-  type DhikrDetail,
-  type RepeatableItem,
-} from '../../lib/dhikr-data'
-import { POST_SALAH_DHIKR_DETAIL } from '../../lib/post-salah-dhikr'
-import { MORNING_ADHKAR_DETAIL, EVENING_ADHKAR_DETAIL } from '../../lib/morning-evening-adhkar'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { Sheet } from './Panels'
+import { DHIKR_HERO_CARD, DHIKR_SECTIONS } from '../../lib/dhikr-data'
 import { epicRecurringEvents } from '../../data/epic-recurring-events'
 import {
   dateHeading,
@@ -22,15 +15,27 @@ import {
 import { dallasDate } from '../../lib/dallas-date'
 import { art, Button, forest, Hero, Icon, muted, openURL, s, sage, Search } from './ui'
 
-const details: Record<string, DhikrDetail> = {
-  ...DHIKR_DETAIL_CONTENT,
-  'post-salah': POST_SALAH_DHIKR_DETAIL,
-  morning: MORNING_ADHKAR_DETAIL,
-  evening: EVENING_ADHKAR_DETAIL,
+const icons: Record<string, React.ComponentProps<typeof Icon>['name']> = {
+  Sparkles: 'sun',
+  Sun: 'sun',
+  Moon: 'moon',
+  Heart: 'heart',
+  Star: 'star',
+  Clock: 'clock',
+  Navigation: 'navigation',
+  LogIn: 'log-in',
+  LogOut: 'log-out',
+  Compass: 'compass',
+  Shield: 'shield',
+  Plane: 'send',
+  Mic: 'mic',
+  MessageCircle: 'message-circle',
+  Sunset: 'sunset',
 }
 const cards = [DHIKR_HERO_CARD, ...DHIKR_SECTIONS.flatMap((section) => section.cards)]
 export function Library({ open }: { open: (slug: string) => void }) {
   const [q, setQ] = useState('')
+  const [search, setSearch] = useState(false)
   const list = cards.filter((c) =>
     q.trim()
       ? (c.title + ' ' + c.description).toLowerCase().includes(q.toLowerCase().trim())
@@ -38,8 +43,24 @@ export function Library({ open }: { open: (slug: string) => void }) {
   )
   return (
     <>
-      <Text style={s.title}>Dhikr</Text>
-      <Search label="Search dhikr and duas" value={q} onChange={setQ} />
+      <View style={s.spread}>
+        <View style={s.flex}>
+          <Text style={s.title}>Dhikr</Text>
+          <Text style={s.note}>Remembrance for your day</Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={search ? 'Close search' : 'Search dhikr and duas'}
+          onPress={() => {
+            setSearch(!search)
+            setQ('')
+          }}
+          style={s.circle}
+        >
+          <Icon name={search ? 'x' : 'search'} size={20} color={forest} />
+        </Pressable>
+      </View>
+      {search && <Search label="Search dhikr and duas" value={q} onChange={setQ} />}
       {!q.trim() && (
         <>
           <Pressable accessibilityRole="button" onPress={() => open('post-salah')}>
@@ -55,13 +76,23 @@ export function Library({ open }: { open: (slug: string) => void }) {
               <Text style={[s.label, s.white]}>Begin dhikr →</Text>
             </Hero>
           </Pressable>
+          <Text style={s.heading}>Daily remembrance</Text>
           <View style={s.row}>
             {(['morning', 'evening'] as const).map((id) => (
-              <Pressable key={id} style={s.flex} accessibilityRole="button" onPress={() => open(id)}>
+              <Pressable
+                key={id}
+                style={s.flex}
+                accessibilityRole="button"
+                onPress={() => open(id)}
+              >
                 <View style={s.panel}>
                   <Image source={art[id]} style={{ height: 90 }} />
-                  <Text style={[s.name, { paddingHorizontal: 12, paddingBottom: 14, paddingTop: 10 }]}>
-                    {id === 'morning' ? 'Morning' : 'Evening'}
+                  <View style={[s.row, { paddingHorizontal: 12, paddingTop: 12, gap: 6 }]}>
+                    <Icon name={id === 'morning' ? 'sun' : 'moon'} color={forest} size={17} />
+                    <Text style={s.name}>{id === 'morning' ? 'Morning' : 'Evening'}</Text>
+                  </View>
+                  <Text style={[s.note, { paddingHorizontal: 12, paddingBottom: 12 }]}>
+                    {id === 'morning' ? 'After Fajr' : 'After Asr'}
                   </Text>
                 </View>
               </Pressable>
@@ -70,7 +101,7 @@ export function Library({ open }: { open: (slug: string) => void }) {
         </>
       )}
       <Text style={s.heading}>{q ? 'Search results' : 'Dua library'}</Text>
-      {!list.length && <Text style={s.note}>No matches found.</Text>}
+      {!list.length && <Text style={s.note}>No matches. Try a different name.</Text>}
       <View style={s.panel}>
         {list.map((c) => (
           <Pressable
@@ -79,6 +110,9 @@ export function Library({ open }: { open: (slug: string) => void }) {
             style={[s.item, s.spread]}
             onPress={() => open(c.id)}
           >
+            <View style={s.circle}>
+              <Icon name={icons[c.icon] ?? 'heart'} size={19} color={forest} />
+            </View>
             <View style={s.flex}>
               <Text style={s.name}>{c.title}</Text>
               <Text style={s.note}>{c.description}</Text>
@@ -91,108 +125,102 @@ export function Library({ open }: { open: (slug: string) => void }) {
   )
 }
 
-function Counter({ items }: { items: RepeatableItem[] }) {
-  const [count, setCount] = useState(0)
-  const total = items.reduce((n, item) => n + item.targetCount, 0)
-  let before = 0
-  const item = items.find((i) => {
-    if (count < before + i.targetCount || i === items[items.length - 1]) return true
-    before += i.targetCount
-    return false
-  })!
-  const done = count >= total
-  return (
-    <View style={s.card}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={
-          item.transliteration + ' counter, ' + (count - before) + ' of ' + item.targetCount
-        }
-        accessibilityState={{ disabled: done }}
-        disabled={done}
-        style={s.gap}
-        onPress={() => {
-          setCount((n) => Math.min(n + 1, total))
-          void Haptics.selectionAsync().catch(() => {})
-        }}
-      >
-        <Text style={s.over}>
-          {items.length > 1
-            ? 'Tasbih · ' + count + ' / ' + total
-            : 'Recite ' + item.targetCount + (item.targetCount === 1 ? ' time' : ' times')}
-        </Text>
-        {!!item.arabic && (
-          <Text
-            accessibilityLanguage="ar"
-            style={{
-              writingDirection: 'rtl',
-              textAlign: 'right',
-              fontSize: 28,
-              lineHeight: 54,
-              color: forest,
-            }}
-          >
-            {item.arabic}
-          </Text>
-        )}
-        <Text style={s.name}>{item.transliteration}</Text>
-        <Text style={s.text}>{item.translation}</Text>
-        <View style={{ height: 5, backgroundColor: sage, borderRadius: 8 }}>
-          <View
-            style={{
-              backgroundColor: forest,
-              borderRadius: 8,
-              height: 5,
-              width: ((count * 100) / total + '%') as `${number}%`,
-            }}
-          />
-        </View>
-        <View style={s.spread}>
-          <Text style={s.label}>{done ? '✓ Complete' : 'Tap card to count'}</Text>
-          <Text style={s.name}>
-            {count - before} / {item.targetCount}
-          </Text>
-        </View>
-      </Pressable>
-      {count > 0 && <Button label="Reset count" icon="rotate-ccw" onPress={() => setCount(0)} />}
-    </View>
-  )
-}
-export function Reading({ slug }: { slug: string }) {
-  const d = details[slug]
-  const groups = d.items.map((i) => [i])
-  if (d.tasbihGroup?.length) groups.splice(d.tasbihGroupIndex ?? groups.length, 0, d.tasbihGroup)
-  return (
-    <>
-      <Text style={s.heading}>{d.title}</Text>
-      <Text style={s.note}>{d.description}</Text>
-      {groups.map((g) => (
-        <Counter items={g} key={g[0].id} />
-      ))}
-    </>
-  )
-}
-
 function Event({ event, now }: { event: FeedEvent; now: string }) {
   const [failed, setFailed] = useState(false)
+  const [loaded, load] = useState(false)
+  const [zoom, open] = useState(false)
+  const size = useWindowDimensions()
   return (
     <View style={s.panel}>
       {event.image_url?.startsWith('https://') && !failed && (
-        <Image
-          source={{ uri: event.image_url }}
-          accessibilityLabel={event.title + ' flyer'}
-          style={{ height: 220, backgroundColor: '#F1F0E9' }}
-          contentFit="contain"
-          onError={() => setFailed(true)}
-        />
+        <>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={'View full flyer: ' + event.title}
+            disabled={!loaded}
+            onPress={() => open(true)}
+          >
+            <Image
+              onLoad={() => load(true)}
+              source={{ uri: event.image_url }}
+              accessibilityLabel={event.title + ' flyer'}
+              style={{ aspectRatio: 4 / 3, width: '100%', backgroundColor: '#F1F0E9' }}
+              contentFit="contain"
+              onError={() => setFailed(true)}
+            />
+            <View
+              style={[
+                s.row,
+                {
+                  position: 'absolute',
+                  right: 12,
+                  bottom: 12,
+                  borderRadius: 30,
+                  backgroundColor: 'white',
+                  padding: 10,
+                },
+              ]}
+            >
+              <Icon name="zoom-in" size={15} color={forest} />
+              <Text style={s.note}>{loaded ? 'Full flyer' : 'Loading flyer…'}</Text>
+            </View>
+          </Pressable>
+          {zoom && (
+            <Modal visible animationType="fade" onRequestClose={() => open(false)}>
+              <SafeAreaView style={[s.bg, { paddingHorizontal: 16, gap: 12, paddingBottom: 12 }]}>
+                <View style={s.spread}>
+                  <Text style={[s.name, s.flex]}>{event.title}</Text>
+                  <Button label="Close flyer" onPress={() => open(false)} />
+                </View>
+                <Text style={s.note}>
+                  Full flyer from {event.source_name}. Confirm the schedule with the organizer.
+                </Text>
+                <ScrollView style={s.flex} maximumZoomScale={5} minimumZoomScale={1} centerContent>
+                  <Image
+                    contentFit="contain"
+                    accessibilityLabel={event.title + ' full flyer'}
+                    source={{ uri: event.image_url }}
+                    style={{ width: size.width - 32, height: Math.max(180, size.height - 340) }}
+                  />
+                </ScrollView>
+                <Button
+                  label="Open original flyer to zoom"
+                  icon="zoom-in"
+                  onPress={() => openURL(event.image_url!)}
+                />
+                <Button
+                  label="View organizer details"
+                  strong
+                  icon="external-link"
+                  onPress={() => openURL(event.source_url)}
+                />
+              </SafeAreaView>
+            </Modal>
+          )}
+        </>
       )}
       <View style={[s.item, { gap: 9 }]}>
         <Text style={s.over}>{event.source_name}</Text>
         <Text style={s.heading}>{event.title}</Text>
-        {!!event.event_time && <Text style={s.name}>{event.event_time}</Text>}
-        {!!event.location && <Text style={s.note}>{event.location}</Text>}
-        {!!event.speakers && <Text style={s.text}>{event.speakers}</Text>}
-        {!!event.description && (
+        {!!event.event_time && (
+          <View style={s.row}>
+            <Icon name="calendar" size={16} color={muted} />
+            <Text style={[s.text, s.flex]}>{event.event_time}</Text>
+          </View>
+        )}
+        {!!event.location && (
+          <View style={s.row}>
+            <Icon name="map-pin" size={16} color={muted} />
+            <Text style={[s.text, s.flex]}>{event.location}</Text>
+          </View>
+        )}
+        {!!event.speakers && (
+          <View style={s.row}>
+            <Icon name="mic" size={16} color={muted} />
+            <Text style={[s.text, s.flex]}>{event.speakers}</Text>
+          </View>
+        )}
+        {!!event.description && !/^tap (?:here )?to view/i.test(event.description) && (
           <Text style={s.text} numberOfLines={4}>
             {event.description}
           </Text>
@@ -211,18 +239,23 @@ export function Updates({ events, now }: { events?: FeedEvent[] | null; now: Dat
   const [q, setQ] = useState('')
   const [limit, setLimit] = useState(8)
   const today = dallasDate(now)
-  const list = useMemo(
+  const [source, filter] = useState('all')
+  const [picker, pick] = useState(false)
+  const listings = useMemo(
     () =>
-      filterFeed(
-        prepareFeed(
-          [...(events ?? []), ...epicRecurringEvents.map((e) => ({ ...e, curated: true }))],
-          today,
-        ),
-        q,
-        'all',
+      prepareFeed(
+        [...(events ?? []), ...epicRecurringEvents.map((e) => ({ ...e, curated: true }))],
+        today,
       ),
-    [events, today, q],
+    [events, today],
   )
+  const sources = [...new Set(listings.map((e) => e.source_name))].sort()
+  const list = filterFeed(listings, q, source)
+  function choose(value: string) {
+    filter(value)
+    pick(false)
+    setLimit(8)
+  }
   return (
     <>
       <Text style={s.title}>Updates</Text>
@@ -240,16 +273,67 @@ export function Updates({ events, now }: { events?: FeedEvent[] | null; now: Dat
         }}
         label="Search events, speakers or masjids"
       />
-      {!list.length && <Text style={s.note}>No events match this search.</Text>}
+      <Button
+        label={source === 'all' ? 'All masjids' : source}
+        icon="filter"
+        onPress={() => pick(true)}
+      />
+      {picker && (
+        <Sheet label="Close" close={() => pick(false)}>
+          <Text style={s.heading}>Filter by masjid</Text>
+          {['all', ...sources].map((v) => (
+            <Button
+              key={v}
+              label={v === 'all' ? 'All masjids' : v}
+              strong={v === source}
+              onPress={() => choose(v)}
+            />
+          ))}
+        </Sheet>
+      )}
+      <View style={s.spread}>
+        <Text style={s.note}>
+          {list.length} {list.length === 1 ? 'listing' : 'listings'}
+        </Text>
+        {(!!q || source !== 'all') && (
+          <Button
+            label="Clear filters"
+            onPress={() => {
+              setQ('')
+              choose('all')
+            }}
+          />
+        )}
+      </View>
+      {!list.length && (
+        <View style={s.card}>
+          <Text style={s.name}>
+            {listings.length ? 'No matching updates' : 'No upcoming listings available'}
+          </Text>
+          <Text style={s.note}>
+            {listings.length
+              ? 'Try another search or masjid.'
+              : 'Check your masjid’s website for the latest events.'}
+          </Text>
+        </View>
+      )}
       {list.slice(0, limit).map((e, i) => (
         <View key={e.id} style={s.gap}>
           {(i === 0 || list[i - 1].event_date !== e.event_date) && (
             <Text style={[s.name, { color: muted }]}>{dateHeading(e.event_date, today)}</Text>
           )}
+          {!e.event_date && (i === 0 || !!list[i - 1].event_date) && (
+            <Text style={s.note}>
+              These listings do not supply a confirmed event date. Check the flyer or organizer
+              before attending.
+            </Text>
+          )}
           <Event event={e} now={now.toISOString()} />
         </View>
       ))}
-      {limit < list.length && <Button label="Show more events" onPress={() => setLimit((n) => n + 8)} />}
+      {limit < list.length && (
+        <Button label="Show more events" onPress={() => setLimit((n) => n + 8)} />
+      )}
     </>
   )
 }
