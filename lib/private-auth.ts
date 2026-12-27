@@ -89,14 +89,16 @@ export async function createPrivateProfile(username: string, pin: string) {
 
   const supabase = createClient()
   const pinHash = await hashPrivatePin(cleanUsername, pin)
-  const { data, error } = await supabase.rpc('create_app_user', {
+  const { data, error, status } = await supabase.rpc('create_app_user', {
     p_username: cleanUsername,
     p_pin_hash: pinHash,
   })
 
-  if (error) throw new Error(error.message)
+  if (status === 429) throw new Error('Too many signups. Try again in an hour.')
+  if (error) throw new Error('Profile service unavailable. Try again shortly.')
 
   const row = Array.isArray(data) ? data[0] : data
+  if (!row) throw new Error('That username is unavailable. Try another one.')
   const session = readAuthRow(row)
 
   setPrivateSession(session)
@@ -112,14 +114,16 @@ export async function loginPrivateProfile(username: string, pin: string) {
 
   const supabase = createClient()
   const pinHash = await hashPrivatePin(cleanUsername, pin)
-  const { data, error } = await supabase.rpc('login_app_user', {
+  const { data, error, status } = await supabase.rpc('login_app_user', {
     p_username: cleanUsername,
     p_pin_hash: pinHash,
   })
 
-  if (error) throw new Error(error.message)
+  if (status === 429) throw new Error('Too many attempts. Try again in 15 minutes.')
+  if (error) throw new Error('Profile service unavailable. Try again shortly.')
 
   const row = Array.isArray(data) ? data[0] : data
+  if (!row) throw new Error('Invalid username or PIN.')
   const session = readAuthRow(row)
 
   setPrivateSession(session)

@@ -104,3 +104,5 @@ begin
     raise exception 'Profile data remained after deletion';
   end if;
 end $$;
+
+\ir limits.sql

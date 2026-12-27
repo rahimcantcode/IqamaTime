@@ -1,0 +1,30 @@
+name: Security monitoring
+on:
+  schedule:
+    - cron: '38 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/security-monitor.yml', 'scripts/security-monitor.mjs']
+permissions:
+  contents: read
+concurrency:
+  group: security-monitor
+  cancel-in-progress: false
+jobs:
+  security:
+    if: github.ref == 'refs/heads/main' && github.repository == 'rahimcantcode/IqamaTime'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: node scripts/security-monitor.mjs
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
