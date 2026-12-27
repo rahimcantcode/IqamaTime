@@ -48,12 +48,33 @@ for(const [engine,device] of [[chromium,'Pixel 7'],[webkit,'iPhone 13']]){
     if(!fixture){
       await visit('/')
       await page.locator('summary').filter({hasText:/Jumu/}).first().waitFor()
+    }
+    const firstCounter=page.locator('article[data-dhikr-card] .dhikr-count-button').first()
+    if(fixture){
+      // Hold the JS chunks until we have inspected the server-rendered controls.
+      let release
+      const gate=new Promise(resolve=>{release=resolve})
+      const hold=async route=>{await gate;await route.continue()}
+      await page.route('**/_next/static/**/*.js*',hold)
+      try {
+        await page.goto(site+'/dhikr/post-salah',{waitUntil:'commit'})
+        assert.ok(await firstCounter.isDisabled())
+        assert.ok(await page.locator('[data-dhikr-card="tasbih-group"] .dhikr-count-button').isDisabled())
+      } finally {
+        release()
+        await page.unroute('**/_next/static/**/*.js*',hold)
+      }
+    } else {
       await visit('/dhikr/post-salah')
-      await page.locator('[dir=rtl]').first().waitFor()
-      assert.match(await page.locator('[dir=rtl]').first().innerText(),/[\u0600-\u06ff]/)
-      const counter=page.getByRole('button',{name:/counter, 0 of /}).first()
-      await counter.click({position:{x:12,y:16}})
-      await page.getByRole('button',{name:/counter, 1 of /}).first().waitFor({state:'attached'})
+    }
+    await page.locator('[dir=rtl]').first().waitFor()
+    assert.match(await page.locator('[dir=rtl]').first().innerText(),/[\u0600-\u06ff]/)
+    assert.match(await firstCounter.getAttribute('aria-label'),/counter, 0 of /)
+    await firstCounter.tap({position:{x:32,y:32}})
+    await page.locator('article[data-dhikr-card] .dhikr-count-button[aria-label*="counter, 1 of "]').first().waitFor()
+    assert.match(await firstCounter.getAttribute('aria-label'),/counter, 1 of /)
+    console.log('COUNTER_OK',device,'one tap counted once')
+    if(!fixture){
       page.on('response',r=>{
         if(r.request().resourceType()==='image' && r.status()>=400)broken.add(new URL(r.url()).hostname+' '+r.status())
       })

@@ -17,6 +17,22 @@ async function retry<T>(run:()=>Promise<T>) {
   throw Error('Operation failed after three attempts')
 }
 
+// Edge propagation may outlast the upload. Only retry reads, never redeploy.
+async function verify(expected: string) {
+  const waits = [0,3000,10000,20000,30000]
+  for (const ms of waits) {
+    if (ms) await wait(ms)
+    const body = await readAsset(origin,8000).catch(() => null)
+    if (body === expected) {
+      // Matching bytes must still satisfy the current Dallas refresh window.
+      decodeFeed(JSON.parse(body),new Date())
+      return
+    }
+    console.log(body === null ? 'Public feed read failed' : 'Public bytes differ from the export')
+  }
+  throw Error('Could not confirm the published snapshot')
+}
+
 async function build() {
   const date = dallasDate()
   const [rows,events,adhan] = await Promise.all([
@@ -41,11 +57,7 @@ async function run() {
   if (mode !== 'dry-run') feedURL(origin)
   if (mode === 'verify') {
     const expected = readFileSync(file,'utf8')
-    await retry(async () => {
-      const remote = await readAsset(origin,8000)
-      if (remote !== expected) throw Error('Remote content differs')
-      decodeFeed(JSON.parse(remote),new Date())
-    })
+    await verify(expected)
     console.log('Verified public bytes, Dallas date and source freshness.')
     return
   }

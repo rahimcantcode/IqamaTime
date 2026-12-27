@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { RotateCcw } from 'lucide-react'
 import type { RepeatableItem } from '@/lib/dhikr-data'
 import DhikrText from './dhikr-text'
+import { useHydrated } from '@/hooks/useHydrated'
 
 interface Props {
   items: RepeatableItem[]
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export default function DhikrTasbihGroupCard({ items, mode }: Props) {
+  const ready = useHydrated()
   // Interactive mode state
   const [phaseIndex, setPhaseIndex] = useState(0)
   const [count, setCount]           = useState(0)
@@ -248,7 +250,7 @@ export default function DhikrTasbihGroupCard({ items, mode }: Props) {
         type="button"
         className="dhikr-count-button absolute inset-0 z-20 w-full cursor-pointer"
         onClick={increment}
-        disabled={allComplete || advancing}
+        disabled={!ready || allComplete || advancing}
         aria-label={`Tasbih group: ${currentItem.transliteration}, ${count} of ${currentItem.targetCount}`}
       />
     </div>
