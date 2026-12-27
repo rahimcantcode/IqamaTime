@@ -1,0 +1,94 @@
+name: iPhone app
+on:
+  pull_request:
+    paths:
+      - 'mobile/**'
+      - 'lib/**'
+      - 'data/**'
+      - 'types/**'
+      - 'public/art/**'
+      - 'public/icons/icon-512.png'
+      - 'scripts/health.ts'
+      - 'scrapers/validation.ts'
+      - 'scrapers/normalizeTime.ts'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 35
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      COCOAPODS_DISABLE_STATS: 'true'
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Install locked dependencies
+        run: |
+          npm ci --prefix .. --ignore-scripts --no-audit
+          npm ci --no-audit
+      - name: Check types and run mobile tests
+        run: |
+          npm run typecheck
+          npm test
+          npm audit --audit-level=high
+      - name: Generate iOS project and install pods
+        run: |
+          xcodebuild -version
+          npx expo prebuild --platform ios --no-install
+          cd ios
+          pod install --silent || pod install --repo-update
+      - name: Compile standalone iOS simulator app
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/IqamaTime.xcworkspace -scheme IqamaTime \
+            -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/iqama" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -quiet build \
+            > "$RUNNER_TEMP/build.log" 2>&1 || {
+              grep -iE 'error:|fatal error|command .* failed|unable to resolve' "$RUNNER_TEMP/build.log" | tail -50
+              tail -30 "$RUNNER_TEMP/build.log"
+              exit 1
+            }
+      - name: Launch on a clean iPhone simulator
+        run: |
+          APP="$RUNNER_TEMP/iqama/Build/Products/Release-iphonesimulator/IqamaTime.app"
+          test -s "$APP/main.jsbundle"
+          DEVICE=$(xcrun simctl list devices available -j | node -e '
+            const devices=JSON.parse(require("fs").readFileSync(0,"utf8")).devices
+            const phone=Object.entries(devices).filter(([key])=>key.includes(".iOS-"))
+              .reverse().flatMap(([,items])=>items).find(x=>x.name.startsWith("iPhone"))
+            console.log(phone.udid)')
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" "$APP"
+          xcrun simctl launch "$DEVICE" com.iqamatime.dfw
+          sleep 20
+          xcrun simctl io "$DEVICE" screenshot home.png
+          pgrep -f 'IqamaTime.app/IqamaTime'
+          ditto -c -k --keepParent "$APP" IqamaTime-simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IqamaTime-iPhone-preview
+          path: mobile/home.png
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IqamaTime-simulator
+          path: mobile/IqamaTime-simulator.zip
+          retention-days: 3

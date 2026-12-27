@@ -1,7 +1,9 @@
 export function dallasDate(now = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', {
+  // Locale punctuation and ordering vary across iOS and Node.
+  const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).format(now)
+  }).formatToParts(now)
+  return ['year','month','day'].map(type => parts.find(p => p.type === type)!.value).join('-')
 }
 
 export function previousDate(date: string): string {
@@ -12,7 +14,7 @@ export function dallasMinutes(now = new Date()): number {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/Chicago', hourCycle: 'h23', hour: '2-digit', minute: '2-digit',
   }).formatToParts(now)
-  return Number(parts.find(p => p.type === 'hour')?.value) * 60 + Number(parts.find(p => p.type === 'minute')?.value)
+  return (Number(parts.find(p => p.type === 'hour')?.value) % 24) * 60 + Number(parts.find(p => p.type === 'minute')?.value)
 }
 
 export function dallasTimeToDate(hour: number, minute: number, now = new Date()): Date {
@@ -20,12 +22,10 @@ export function dallasTimeToDate(hour: number, minute: number, now = new Date())
   let target = wall
   // Re-evaluate the offset at the target instant to handle DST transition days.
   for (let i = 0; i < 3; i++) {
-    const offset = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'America/Chicago', timeZoneName: 'longOffset',
-    }).formatToParts(new Date(target)).find(p => p.type === 'timeZoneName')?.value
-    const match = offset?.match(/GMT([+-])(\d{2}):(\d{2})/)
-    if (!match) throw new Error('Dallas timezone offset unavailable')
-    const minutes = (Number(match[2]) * 60 + Number(match[3])) * (match[1] === '-' ? -1 : 1)
+    // Use the local calendar components. Some mobile runtimes omit longOffset.
+    const instant = new Date(target)
+    const localMidnight = Date.parse(dallasDate(instant)+'T00:00:00Z')
+    const minutes = (localMidnight-target)/60000 + dallasMinutes(instant)
     target = wall - minutes * 60000
   }
   return new Date(target)
