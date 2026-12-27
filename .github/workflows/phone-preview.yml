@@ -15,6 +15,12 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 12
     steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
       - name: Install pinned Expo Go on a clean iPhone
         run: |
           set -euo pipefail
@@ -24,6 +30,7 @@ jobs:
           print(next(d["udid"] for key in reversed(devices) if ".iOS-" in key for d in devices[key] if d["name"].startswith("iPhone")))')
           echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
           xcrun simctl boot "$DEVICE"
+          npm ci --prefix mobile --ignore-scripts --no-audit
           curl -fsSL --proto '=https' --retry 2 -o expo.tgz https://github.com/expo/expo-go-releases/releases/download/Expo-Go-58.0.9/Expo-Go-58.0.9.tar.gz
           echo 'e3771d2c77a66582058b527ff8a2378b6b35e85ccd4912e543858daa9aa8bed7  expo.tgz' | shasum -a 256 --check
           mkdir Expo.app
@@ -32,10 +39,32 @@ jobs:
           xcrun simctl install "$DEVICE" Expo.app
       - name: Open the deployed preview and capture launch
         run: |
-          xcrun simctl openurl "$DEVICE" exps://iqamatime-iphone.vercel.app/manifest.json
+          # Use the locked Expo CLI simulator launcher for the iOS Open prompt.
+          EXPO_NO_TELEMETRY=1 node --input-type=commonjs <<'NODE'
+          const sim = require('./mobile/node_modules/@expo/cli/build/src/start/platforms/ios/simctl.js')
+          sim.openUrlAsync({ udid: process.env.DEVICE }, {
+            appId: 'host.exp.Exponent',
+            url: 'exps://iqamatime-iphone.vercel.app/manifest.json'
+          }).catch(error => { console.error(error); process.exitCode = 1 })
+          NODE
           sleep 35
           xcrun simctl io "$DEVICE" screenshot preview.png
-          xcrun simctl spawn "$DEVICE" launchctl list | grep host.exp.Exponent
+          # Confirm the app rendered, rather than testing only the Expo process.
+          cat > check.swift <<'SWIFT'
+          import Foundation
+          import Vision
+          let url = URL(fileURLWithPath: "preview.png")
+          let request = VNRecognizeTextRequest()
+          request.recognitionLevel = .accurate
+          try VNImageRequestHandler(url: url, options: [:]).perform([request])
+          let words = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ").lowercased()
+          print(words.prefix(400))
+          guard words.contains("masjid"), words.contains("iqama") || words.contains("qibla") else {
+            print("Review the launch screenshot. The IqamaTime screen could not be confirmed.")
+            exit(1)
+          }
+          SWIFT
+          swift check.swift
       - uses: actions/upload-artifact@v4
         if: always()
         with:

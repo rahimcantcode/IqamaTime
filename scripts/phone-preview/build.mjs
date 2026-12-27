@@ -60,8 +60,18 @@ try {
   rmSync(out, { recursive: true, force: true })
   mkdirSync(out, { recursive: true })
   const copy = (src, dest) => cpSync(src, out + '/' + dest, { recursive: true })
-  for (const dir of ['_expo', 'assets']) copy('mobile/dist/web/' + dir, dir)
-  copy('mobile/dist/web/index.html', 'preview.html')
+  // Vercel excludes paths containing node_modules, including the Expo web
+  // font URL. Share the native font, then fingerprint the corrected script.
+  copy('mobile/dist/web/assets/_public', 'assets/_public')
+  const html = readFileSync('mobile/dist/web/index.html', 'utf8')
+  const script = html.match(/src="(\/_expo\/static\/js\/web\/index-[a-f0-9]+\.js)"/)?.[1]
+  assert(script)
+  const web = readFileSync('mobile/dist/web' + script, 'utf8')
+    .replace(/\/assets\/node_modules\/@expo\/vector-icons\/build\/vendor\/react-native-vector-icons\/Fonts\/Feather\.[a-f0-9]+\.ttf/g, '/fonts/Feather.ttf')
+  assert(web.includes('/fonts/Feather.ttf') && !web.includes('/assets/node_modules/'))
+  const browserScript = '/web-' + createHash('sha256').update(web).digest('hex').slice(0, 16) + '.js'
+  writeFileSync(out + browserScript, web)
+  writeFileSync(out + '/preview.html', html.replace(script, browserScript))
   copy('public/icons/icon-512.png', 'icon.png')
   copy('mobile/node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Feather.ttf', 'fonts/Feather.ttf')
   for (const key of ['fajr','dhuhr','asr','maghrib','isha','garden','door','morning','evening','courtyard'])
