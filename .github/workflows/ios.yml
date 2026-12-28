@@ -150,22 +150,40 @@ jobs:
           set -euo pipefail
           brew tap mobile-dev-inc/tap
           brew install mobile-dev-inc/tap/maestro
-          xcrun simctl status_bar "$STORE_DEVICE" override --time "9:41" --batteryState charged --batteryLevel 100
-          mkdir -p store-output
-          maestro --device "$STORE_DEVICE" test --test-output-dir "$PWD/store-output" store/screens.yml
-          for name in 01-schedules 02-dhikr 03-progress; do
-            file=$(find . -name "$name.png" -print -quit)
-            test -s "$file"
-            mkdir -p listing
-            sips -s format jpeg -s formatOptions 97 "$file" --out "listing/$name.jpg"
-            sips -g pixelWidth -g pixelHeight "listing/$name.jpg" | grep -q 'pixelWidth: 1320'
-            sips -g pixelHeight "listing/$name.jpg" | grep -q 'pixelHeight: 2868'
-          done
+          capture() {
+            local device="$1" size="$2" width="$3" height="$4"
+            local out="$PWD/store-output/$size" dest="$PWD/listing/$size"
+            mkdir -p "$out" "$dest"
+            xcrun simctl status_bar "$device" override --time "9:41" --batteryState charged --batteryLevel 100
+            maestro --device "$device" test --test-output-dir "$out" store/screens.yml
+            for name in 01-schedules 02-dhikr 03-progress; do
+              file=$(find . -name "$name.png" -print -quit)
+              test -s "$file"
+              sips -s format jpeg -s formatOptions 97 "$file" --out "$dest/$name.jpg"
+              sips -g pixelWidth "$dest/$name.jpg" | grep -q "pixelWidth: $width$"
+              sips -g pixelHeight "$dest/$name.jpg" | grep -q "pixelHeight: $height$"
+              # Prevent the next capture from finding the preceding device's output.
+              rm "$file"
+            done
+          }
+          capture "$STORE_DEVICE" large 1320 2868
+          xcrun simctl shutdown "$STORE_DEVICE"
+          medium=$(xcrun simctl list devices available -j | node -e '
+            const devices=JSON.parse(require("fs").readFileSync(0,"utf8")).devices
+            const phone=Object.entries(devices).filter(([key])=>key.includes(".iOS-"))
+              .reverse().flatMap(([,items])=>items).find(x=>/^iPhone (16|17) Pro$/.test(x.name))
+            if (!phone) throw Error("Missing medium iPhone simulator")
+            console.log(phone.udid)')
+          xcrun simctl boot "$medium"
+          xcrun simctl bootstatus "$medium" -b
+          xcrun simctl install "$medium" "$RUNNER_TEMP/iqama/Build/Products/Release-iphonesimulator/IqamaTime.app"
+          xcrun simctl launch "$medium" com.iqamatime.dfw
+          capture "$medium" medium 1206 2622
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'release/iphone')
         with:
           name: IqamaTime-App-Store-screenshots
-          path: mobile/listing/*.jpg
+          path: mobile/listing/*/*.jpg
           if-no-files-found: error
           retention-days: 30
 
