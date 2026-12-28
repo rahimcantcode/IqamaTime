@@ -1,6 +1,11 @@
 name: App Store archive check
 on:
   workflow_dispatch:
+    inputs:
+      recipient_certificate:
+        description: Optional base64 DER public encryption certificate for downloading the unsigned archive
+        type: string
+        required: false
   pull_request:
     paths:
       - 'mobile/app.json'
@@ -27,6 +32,15 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
+      - name: Check the public archive recipient
+        if: github.event_name == 'workflow_dispatch' && inputs.recipient_certificate != ''
+        env:
+          RECIPIENT: ${{ inputs.recipient_certificate }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$RECIPIENT" | base64 -D | openssl x509 -inform DER -out "$RUNNER_TEMP/recipient.pem"
+          openssl x509 -in "$RUNNER_TEMP/recipient.pem" -checkend 3600 -noout
+          echo test | openssl smime -encrypt -binary -aes256 -outform DER "$RUNNER_TEMP/recipient.pem" >/dev/null
       - name: Generate the iOS workspace
         run: |
           set -euo pipefail
@@ -66,3 +80,20 @@ jobs:
           plutil -lint "$app/PrivacyInfo.xcprivacy"
           lipo "$app/IqamaTime" -verify_arch arm64
           echo "Verified unsigned iPhone archive $(value CFBundleShortVersionString) ($(value CFBundleVersion))"
+      - name: Encrypt the unsigned archive for local signing
+        if: github.event_name == 'workflow_dispatch' && inputs.recipient_certificate != ''
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          ditto -c -k --keepParent IqamaTime.xcarchive IqamaTime.zip
+          shasum -a 256 IqamaTime.zip
+          openssl smime -encrypt -binary -aes256 -outform DER -in IqamaTime.zip \
+            -out IqamaTime.zip.p7m recipient.pem
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: github.event_name == 'workflow_dispatch' && inputs.recipient_certificate != ''
+        with:
+          name: IqamaTime-encrypted-device-archive
+          path: ${{ runner.temp }}/IqamaTime.zip.p7m
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
