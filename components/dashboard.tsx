@@ -8,6 +8,7 @@ import { MasjidWithPrayers, PrayerCardData, MasjidIqamaTime, PrayerKey, AdhanTim
 import { getPrayersForDay, getNextPrayerIndex, parseTime } from '@/lib/prayer-utils'
 import { upcomingFridayService } from '@/lib/friday'
 import { isFridayToday } from '@/lib/utils'
+import { usePrayerSwipe } from '@/hooks/usePrayerSwipe'
 import { useSettings } from '@/hooks/useSettings'
 import AppHeader from './app-header'
 import PrayerFocusRail from './prayer-focus-rail'
@@ -75,6 +76,9 @@ export default function Dashboard({ data: all, adhanTimes }: Props) {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
   const activeIndex = selectedIndex ?? nextIndex
 
+  const select = (index: number) => setSelectedIndex(index === nextIndex ? null : index)
+  const swipe = usePrayerSwipe(activeIndex, select)
+
   const cards: PrayerCardData[] = useMemo(() =>
     prayers.map(prayer => {
       const pKey = prayer.key
@@ -123,7 +127,7 @@ export default function Dashboard({ data: all, adhanTimes }: Props) {
 
   return (
     <main className="page-wrap">
-      <div className="relative z-10">
+      <div className="relative z-10" {...swipe}>
         <AppHeader
           card={cards[activeIndex]}
           isNext={activeIndex === nextIndex}
@@ -133,7 +137,7 @@ export default function Dashboard({ data: all, adhanTimes }: Props) {
         <PrayerFocusRail
           cards={cards}
           active={activeIndex}
-          onSelect={index => setSelectedIndex(index === nextIndex ? null : index)}
+          onSelect={select}
           all={data}
           now={clock}
         >
