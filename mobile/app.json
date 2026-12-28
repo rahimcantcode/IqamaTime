@@ -8,10 +8,12 @@
     "userInterfaceStyle": "light",
     "icon": "../public/icons/icon-512.png",
     "ios": {
+      "icon": "./assets/ios-icon.png",
       "supportsTablet": false,
-      "buildNumber": "1",
+      "buildNumber": "2",
       "bundleIdentifier": "com.iqamatime.dfw",
       "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
         "NSLocationWhenInUseUsageDescription": "Find nearby DFW masjids or point toward the Qibla while you use that feature. Your coordinates stay on this device."
       }
     },
