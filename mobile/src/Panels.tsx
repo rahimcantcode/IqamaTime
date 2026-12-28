@@ -3,186 +3,238 @@ import {
   Modal,
   View,
   ScrollView,
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   Text,
   useWindowDimensions,
+  StyleSheet,
 } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Image } from 'expo-image'
-import { art, Button, forest, Icon, openURL, paper, s, sage } from './ui'
-import { useSwipe, Reveal, useReducedMotion } from './Motion'
+import { LinearGradient } from 'expo-linear-gradient'
+import { art, Button, forest, Icon, s, sage } from './ui'
+import { ivory, rim, h } from './Courtyard'
+import { useReducedMotion } from './Motion'
+import { PageStrip } from './PageStrip'
 
 export function Sheet({
   children,
   close,
   label,
+  title = 'IqamaTime',
+  action,
+  locked = false,
+  paged = false,
 }: {
   children: ReactNode
   close: () => void
-  label: string
+  label?: string
+  title?: string
+  action?: ReactNode
+  locked?: boolean
+  paged?: boolean
 }) {
   const reduced = useReducedMotion()
+  const ios = Platform.OS === 'ios'
+  const insets = useSafeAreaInsets()
+  const dismiss = () => {
+    if (!locked) close()
+  }
   return (
-    <Modal transparent animationType={reduced ? 'none' : 'fade'} onRequestClose={close} visible>
-      <KeyboardAvoidingView style={s.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={[s.flex, { backgroundColor: '#0A1D1870' }]}>
-          <Pressable
-            accessibilityLabel="Close"
-            onPress={close}
-            style={{ position: 'absolute', inset: 0 }}
-          />
-          <SafeAreaView
-            pointerEvents="box-none"
-            style={[
-              s.flex,
-              { justifyContent: 'flex-end', paddingHorizontal: 12, paddingVertical: 14 },
-            ]}
-          >
-            <View
-              accessibilityViewIsModal
-              style={{
-                maxHeight: '95%',
-                backgroundColor: paper,
-                borderRadius: 28,
-                overflow: 'hidden',
-                alignSelf: 'center',
-                width: '100%',
-                maxWidth: 530,
+    <Modal
+      visible
+      transparent={!ios}
+      presentationStyle={ios ? 'pageSheet' : 'overFullScreen'}
+      allowSwipeDismissal={ios && !locked}
+      animationType={reduced ? 'none' : ios ? 'slide' : 'fade'}
+      onRequestClose={dismiss}
+    >
+      <View style={ios ? s.flex : styles.backdrop}>
+        {!ios && <Pressable style={StyleSheet.absoluteFill} accessible={false} onPress={dismiss} />}
+        <View
+          accessibilityViewIsModal
+          onAccessibilityEscape={dismiss}
+          style={[styles.surface, !ios && styles.floating, !ios && paged && { height: '94%' }]}
+        >
+          {ios && <View style={styles.grabber} />}
+          <View style={[s.spread, styles.bar]}>
+            <Text accessibilityRole="header" style={[s.flex, label ? s.heading : h.heading]}>
+              {title}
+            </Text>
+            {action}
+            {label ? (
+              <Button label={label} onPress={dismiss} disabled={locked} />
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={'Close ' + title}
+                onPress={dismiss}
+                style={({ pressed }) => [h.directions, pressed && { opacity: 0.65 }]}
+              >
+                <Icon name="x" size={19} color={forest} />
+              </Pressable>
+            )}
+          </View>
+          {paged ? (
+            children
+          ) : (
+            <ScrollView
+              automaticallyAdjustKeyboardInsets
+              keyboardDismissMode={ios ? 'interactive' : 'on-drag'}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{
+                paddingHorizontal: 20,
+                paddingTop: 6,
+                paddingBottom: Math.max(insets.bottom, 24),
+                gap: 12,
               }}
             >
-              <ScrollView
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={{ padding: 20, gap: 14 }}
-              >
-                <View style={s.spread}>
-                  <Text style={[s.heading, s.flex]}>IqamaTime</Text>
-                  <Button label={label} onPress={close} />
-                </View>
-                {children}
-              </ScrollView>
-            </View>
-          </SafeAreaView>
+              {children}
+            </ScrollView>
+          )}
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   )
 }
+
 const steps = [
-  [
-    'Welcome to IqamaTime',
-    'Compare iqama times across Dallas and Fort Worth, then choose a masjid for your next prayer.',
-    art.irving,
-  ],
-  [
-    'Keep it on your Home Screen',
-    Platform.OS === 'web'
-      ? 'In Safari, tap Share, choose Add to Home Screen, then tap Add.'
-      : 'Open IqamaTime from Expo Go during testing. You can also add the website to your Home Screen using Share in Safari.',
-    art.lattice,
-  ],
-  [
-    'Find your next prayer',
-    'Search by city or explore the map. Use Nearby to choose the closest masjids by ZIP or location.',
-    art.arch,
-  ],
-  [
-    'Make it your own',
-    'Create a private profile to track prayers and save preferences. You can always check times and read dhikr without signing in.',
-    art.arch,
-  ],
+  {
+    title: 'Welcome to IqamaTime',
+    text: 'The adhan marks the start of prayer time. Iqama is when the congregation begins. On Home, compare iqama times across Dallas–Fort Worth.',
+    art: art.dhuhr,
+    icon: 'clock',
+    hint: 'Adhan and iqama',
+  },
+  {
+    title: 'See another prayer',
+    text: 'Swipe left or right on Home, or tap a prayer by name. Tap a masjid to see its full schedule and get directions.',
+    art: art.asr,
+    icon: 'repeat',
+    hint: 'Swipe between prayers',
+  },
+  {
+    title: 'Choose your masjids',
+    text: 'Tap DFW Masjids and search by name or city. Tap a masjid to save it as a favorite. Pull down to close the list. Use Show all to see every masjid again.',
+    art: art.jummah,
+    icon: 'map-pin',
+    hint: 'DFW Masjids',
+  },
+  {
+    title: 'After your prayer',
+    text: 'Tap “I prayed at the masjid” on Home to record a visit in Progress. In Dhikr, choose a collection and tap each card to count. You can do both without an account.',
+    art: art.evening,
+    icon: 'book-open',
+    hint: 'Progress and Dhikr',
+  },
 ] as const
+
 export function Guide({ finish }: { finish: () => void }) {
-  const [step, set] = useState(0)
+  const [step, setStep] = useState(0)
   const { height } = useWindowDimensions()
-  const reduced = useReducedMotion()
-  const [title, description, source] = steps[step]
-  const move = (i: number) => {
-    if (step + i >= steps.length) finish()
-    else set(Math.max(0, step + i))
-  }
-  const swipe = useSwipe(move, 45)
+  const insets = useSafeAreaInsets()
+  const last = step === steps.length - 1
   return (
-    <Sheet label="Skip" close={finish}>
-      <View {...swipe} style={s.gap}>
-        <View style={{ height: 4, borderRadius: 8, backgroundColor: sage }}>
-          <View
-            style={{
-              height: 4,
-              borderRadius: 8,
-              backgroundColor: forest,
-              width: ((step + 1) * 25 + '%') as `${number}%`,
-            }}
-          />
-        </View>
-        <Reveal key={step} reduced={reduced} slide>
-          <View
-            style={{
-              height: Math.min(324, height * 0.32),
-              alignItems: 'center',
-              justifyContent: 'center',
-              overflow: 'hidden',
-              borderRadius: 22,
-            }}
-          >
-            <Image
-              source={source}
-              testID="guide-image"
-              style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}
-              contentFit={step === 0 ? 'cover' : 'contain'}
-            />
-            {step === 1 && (
-              <View style={{ padding: 18, borderRadius: 20, backgroundColor: forest }}>
-                <Icon size={35} name="share" color="white" />
-              </View>
-            )}
-            {step === 2 && <Icon size={39} color={forest} name="map-pin" />}
-            {step === 3 && (
-              <Image
-                source={art.door}
-                style={{
-                  height: '70%',
-                  width: '35%',
-                  marginTop: 50,
-                  borderTopLeftRadius: 100,
-                  borderTopRightRadius: 100,
-                }}
-              />
-            )}
-          </View>
-          {step === 0 && (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-              <Text
-                style={s.note}
-                onPress={() => openURL('https://commons.wikimedia.org/wiki/File:ICI_pic.jpg')}
-              >
-                Islamic Center of Irving · ICI ·{' '}
-              </Text>
-              <Text
-                style={s.note}
-                onPress={() => openURL('https://creativecommons.org/licenses/by-sa/4.0/')}
-              >
-                CC BY-SA 4.0 · Cropped
-              </Text>
-            </View>
-          )}
-          <Text style={s.heading}>{title}</Text>
-          <Text style={s.text}>{description}</Text>
-          {step === 1 && (
-            <Button
-              icon="external-link"
-              label="Open website"
-              onPress={() => openURL('https://iqamatime-v2.vercel.app')}
-            />
-          )}
-        </Reveal>
+    <Sheet label={last ? 'Done' : 'Skip'} close={finish} paged>
+      <View
+        style={styles.steps}
+        accessibilityRole="progressbar"
+        accessibilityValue={{ min: 1, max: steps.length, now: step + 1 }}
+      >
+        {steps.map(({ title }, i) => (
+          <View key={title} style={[styles.step, i <= step && { backgroundColor: forest }]} />
+        ))}
       </View>
-      <View style={s.spread}>
-        {step > 0 && <Button icon="chevron-left" label="Back" onPress={() => move(-1)} />}
-        <Text style={s.note}>{step + 1} of 4</Text>
-        <Button strong label={step === 3 ? 'Get started' : 'Continue'} onPress={() => move(1)} />
+      <PageStrip index={step} count={steps.length} onChange={setStep}>
+        {(i, active) => {
+          const item = steps[i]
+          return (
+            <ScrollView
+              scrollsToTop={active}
+              directionalLockEnabled
+              contentContainerStyle={styles.page}
+              alwaysBounceVertical={false}
+            >
+              <View style={[styles.art, { height: Math.max(138, Math.min(324, height * 0.32)) }]}>
+                <Image
+                  source={item.art}
+                  testID={active ? 'guide-image' : undefined}
+                  accessible={false}
+                  style={StyleSheet.absoluteFill}
+                  contentFit="cover"
+                />
+                <LinearGradient
+                  colors={['#092A2100', '#092A21E6']}
+                  style={StyleSheet.absoluteFill}
+                />
+                <View style={s.row}>
+                  <Icon name={item.icon} size={19} color="#FFE2A6" />
+                  <Text style={[s.label, s.white, { flexShrink: 1 }]}>{item.hint}</Text>
+                </View>
+              </View>
+              <Text accessibilityRole="header" style={s.heading}>
+                {item.title}
+              </Text>
+              <Text style={[s.text, { fontSize: 17, lineHeight: 25 }]}>{item.text}</Text>
+            </ScrollView>
+          )
+        }}
+      </PageStrip>
+      <View style={[s.spread, styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+        {step > 0 && <Button icon="chevron-left" label="Back" onPress={() => setStep(step - 1)} />}
+        <Text accessibilityLiveRegion="polite" style={s.note}>
+          {step + 1} of {steps.length}
+        </Text>
+        <Button
+          strong
+          label={last ? 'Get started' : 'Continue'}
+          onPress={() => (last ? finish() : setStep(step + 1))}
+        />
       </View>
     </Sheet>
   )
 }
+
+const styles = StyleSheet.create({
+  surface: { flex: 1, backgroundColor: ivory },
+  backdrop: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    backgroundColor: '#0A1D1870',
+    padding: 12,
+  },
+  floating: {
+    flex: 0,
+    maxHeight: '95%',
+    width: '100%',
+    maxWidth: 530,
+    borderRadius: 28,
+    overflow: 'hidden',
+  },
+  grabber: {
+    height: 5,
+    width: 38,
+    borderRadius: 3,
+    alignSelf: 'center',
+    marginTop: 9,
+    backgroundColor: '#C6C6BE',
+  },
+  bar: { paddingHorizontal: 20, paddingVertical: 12 },
+  page: { paddingHorizontal: 20, gap: 16, paddingBottom: 16 },
+  art: {
+    borderRadius: 22,
+    overflow: 'hidden',
+    justifyContent: 'flex-end',
+    padding: 18,
+    backgroundColor: forest,
+  },
+  steps: { flexDirection: 'row', gap: 6, paddingHorizontal: 20, marginBottom: 18 },
+  step: { flex: 1, height: 4, backgroundColor: sage, borderRadius: 2 },
+  footer: {
+    padding: 20,
+    borderTopColor: rim,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    flexWrap: 'wrap',
+  },
+})

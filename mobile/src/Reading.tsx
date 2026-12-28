@@ -24,6 +24,10 @@ const details: Record<string, DhikrDetail> = {
   evening: EVENING_ADHKAR_DETAIL,
 }
 
+export function readingTitle(slug: string) {
+  return details[slug]?.title ?? 'Dhikr'
+}
+
 const styles = StyleSheet.create({
   label: {
     fontSize: 10,
@@ -116,7 +120,9 @@ function Liquid({
       stiffness: group ? 260 : 280,
       damping: group ? 30 : 32,
       mass: 1,
-      useNativeDriver: false,
+      useNativeDriver: true,
+      isInteraction: false,
+      overshootClamping: true,
     })
     a.start()
     return () => a.stop()
@@ -149,11 +155,9 @@ function Liquid({
         bottom: 0,
         left: 0,
         right: 0,
-        height: fill.interpolate({
-          inputRange: [0, 1],
-          outputRange: ['0%', '100%'],
-          extrapolate: 'clamp',
-        }),
+        top: 0,
+        transformOrigin: 'center bottom',
+        transform: [{ scaleY: fill }],
         backgroundColor: color,
       }}
     >
@@ -183,6 +187,7 @@ function Control({
   children: ReactNode
   color?: string
 }) {
+  const reduced = useReducedMotion()
   return (
     <Pressable
       accessibilityRole="button"
@@ -192,7 +197,7 @@ function Control({
       style={({ pressed }) => [
         styles.control,
         color ? { backgroundColor: color + '20' } : {},
-        { opacity: disabled ? 0.32 : 1, transform: [{ scale: pressed ? 0.9 : 1 }] },
+        { opacity: disabled ? 0.32 : 1, transform: [{ scale: pressed && !reduced ? 0.96 : 1 }] },
       ]}
     >
       {children}
@@ -311,9 +316,9 @@ function Single({
   )
 }
 function Phase({ active, done, reduced }: { active: boolean; done: boolean; reduced: boolean }) {
-  const value = useRef(new Animated.Value(active ? 24 : 8)).current
+  const value = useRef(new Animated.Value(active ? 1 : 1 / 3)).current
   useEffect(() => {
-    const toValue = active ? 24 : 8
+    const toValue = active ? 1 : 1 / 3
     if (reduced) {
       value.setValue(toValue)
       return
@@ -323,7 +328,9 @@ function Phase({ active, done, reduced }: { active: boolean; done: boolean; redu
       stiffness: 400,
       damping: 30,
       mass: 1,
-      useNativeDriver: false,
+      useNativeDriver: true,
+      isInteraction: false,
+      overshootClamping: true,
     })
     a.start()
     return () => a.stop()
@@ -331,7 +338,8 @@ function Phase({ active, done, reduced }: { active: boolean; done: boolean; redu
   return (
     <Animated.View
       style={{
-        width: value,
+        width: 24,
+        transform: [{ scaleX: value }],
         height: 8,
         borderRadius: 5,
         backgroundColor: active || done ? '#C8A951' : '#E2E5DF',
@@ -494,7 +502,6 @@ export function Reading({
   return (
     <>
       <View style={s.gap}>
-        <Text style={s.heading}>{d.title}</Text>
         {['going-to-masjid', 'entering-masjid', 'leaving-masjid'].includes(slug) && (
           <View
             style={{

@@ -2,10 +2,8 @@ import Svg, { Circle, Path, G, Text as DialText } from 'react-native-svg'
 import { useEffect, useRef, useState } from 'react'
 import {
   AppState,
-  Modal,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -13,7 +11,7 @@ import {
   useWindowDimensions,
 } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Sheet } from './Panels'
 import { useReducedMotion } from './Motion'
 import * as Location from 'expo-location'
 import { dallasBearing, directionLabel, qiblaBearing, turnAngle } from '../../lib/qibla'
@@ -135,7 +133,6 @@ const hairline = '#b28c5080'
 export function Qibla({ settings = false }: { settings?: boolean }) {
   const [open, setOpen] = useState(false)
   const reduced = useReducedMotion()
-  const insets = useSafeAreaInsets()
   const close = () => setOpen(false)
   const show = () => setOpen(true)
   return (
@@ -174,35 +171,9 @@ export function Qibla({ settings = false }: { settings?: boolean }) {
         </View>
       )}
       {open && (
-        <Modal visible transparent onRequestClose={close} animationType={reduced ? 'none' : 'fade'}>
-          <View style={q.overlay}>
-            <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={close} />
-            <View accessibilityViewIsModal onAccessibilityEscape={close} style={q.sheet}>
-              <ScrollView
-                contentContainerStyle={{
-                  paddingTop: 16,
-                  paddingHorizontal: 20,
-                  paddingBottom: Math.max(insets.bottom, 20),
-                }}
-              >
-                <View style={s.spread}>
-                  <Text accessibilityRole="header" style={[s.heading, s.flex]}>
-                    Qibla direction
-                  </Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Close Qibla"
-                    onPress={close}
-                    style={({ pressed }) => [q.close, pressed && { backgroundColor: pressedSage }]}
-                  >
-                    <Icon name="x" size={18} color={forest} />
-                  </Pressable>
-                </View>
-                <Compass />
-              </ScrollView>
-            </View>
-          </View>
-        </Modal>
+        <Sheet title="Qibla direction" close={close}>
+          <Compass />
+        </Sheet>
       )}
     </>
   )
@@ -222,30 +193,6 @@ const q = StyleSheet.create({
     borderColor: '#d9cfb9',
     backgroundColor: ivory,
     maxWidth: '90%',
-  },
-  close: {
-    width: 44,
-    height: 44,
-    borderWidth: 1,
-    borderRadius: 22,
-    borderColor: '#e7e2d8',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.30)',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-  },
-  sheet: {
-    width: '100%',
-    maxWidth: 448,
-    maxHeight: '94%',
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    backgroundColor: ivory,
-    overflow: 'hidden',
   },
 })
 

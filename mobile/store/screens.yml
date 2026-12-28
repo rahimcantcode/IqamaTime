@@ -4,6 +4,16 @@ appId: com.iqamatime.dfw
     visible: "Skip"
     timeout: 60000
 - waitForAnimationToEnd
+- tapOn: "Continue"
+- waitForAnimationToEnd
+- assertVisible: "See another prayer"
+- assertNotVisible: "Open website"
+- swipe:
+    start: 80%, 36%
+    end: 12%, 36%
+    duration: 400
+- waitForAnimationToEnd
+- assertVisible: "Choose your masjids"
 - repeat:
     times: 3
     while:
@@ -28,6 +38,19 @@ appId: com.iqamatime.dfw
       - waitForAnimationToEnd
 - assertNotVisible: "Find 10 nearby masjids"
 - takeScreenshot: 01-schedules
+- tapOn: "DFW Masjids"
+- assertVisible: "Select masjids"
+- waitForAnimationToEnd
+# Start on the fixed header, well clear of the scrollable list and close button.
+- swipe:
+    start: 48%, 13%
+    end: 48%, 90%
+    duration: 450
+- waitForAnimationToEnd
+- assertNotVisible: "Select masjids"
+- tapOn: "DFW Masjids"
+- tapOn: "Close Select masjids"
+- assertNotVisible: "Select masjids"
 # Cross the day boundary both ways on the banner, then start over a list row.
 - tapOn: "Fajr adhan.*"
 - assertVisible: "Fajr iqama"
@@ -47,6 +70,15 @@ appId: com.iqamatime.dfw
 - assertVisible: "Daily remembrance"
 - waitForAnimationToEnd
 - takeScreenshot: 02-dhikr
+- tapOn: "Evening"
+- assertVisible: "Evening Adhkar"
+- swipe:
+    start: 52%, 77%
+    end: 52%, 26%
+    duration: 350
+- assertVisible: "Evening Adhkar"
+- tapOn: "Back"
+- assertVisible: "Daily remembrance"
 - tapOn:
     text: "Progress"
     retryTapIfNoChange: true

@@ -64,7 +64,9 @@ export async function load(
       const stamps = new Map(
         previous.data.schedules.map((r) => [r.id, Date.parse(r.prayer_times!.scraped_at)]),
       )
-      if (data.schedules.some((r) => Date.parse(r.prayer_times!.scraped_at) < (stamps.get(r.id) ?? 0))) {
+      if (
+        data.schedules.some((r) => Date.parse(r.prayer_times!.scraped_at) < (stamps.get(r.id) ?? 0))
+      ) {
         throw Error('Older snapshot')
       }
     }
@@ -102,8 +104,11 @@ export function minutes(value?: string | null) {
 }
 
 export function services(row: Row, key: PrayerKey, now: Date) {
+  return servicesOn(row, key, dallasDate(now))
+}
+
+function servicesOn(row: Row, key: PrayerKey, date: string) {
   const t = row.prayer_times
-  const date = dallasDate(now)
   if (!t || t.date !== date) return []
   if (key !== 'jummah') return t[key] ? [t[key]] : []
   if (
@@ -120,11 +125,12 @@ export function services(row: Row, key: PrayerKey, now: Date) {
 
 export function compareRows(rows: Row[], key: PrayerKey, now: Date) {
   const minute = dallasMinutes(now)
-  const today = key !== 'jummah' || nextFriday(dallasDate(now)) === dallasDate(now)
+  const date = dallasDate(now)
+  const today = key !== 'jummah' || nextFriday(date) === date
   return rows
     .filter((row) => key === 'jummah' || !row.friday_only)
     .map((row) => {
-      const times = services(row, key, now).map((value) => ({
+      const times = servicesOn(row, key, date).map((value) => ({
         value,
         past: today && minutes(value) < minute,
       }))
