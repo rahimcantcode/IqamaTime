@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   floating: {
-    flex: 0,
+    flexBasis: 'auto',
     maxHeight: '95%',
     width: '100%',
     maxWidth: 530,

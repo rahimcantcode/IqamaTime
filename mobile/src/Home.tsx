@@ -961,6 +961,7 @@ export function Masjids({
               accessibilityRole="checkbox"
               accessibilityLabel={r.name + ', ' + r.city}
               accessibilityState={{ checked: selected }}
+              aria-checked={Platform.OS === 'web' ? selected : undefined}
               style={[
                 s.spread,
                 {
