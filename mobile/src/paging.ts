@@ -17,3 +17,7 @@ export function prayerPages(friday: boolean, selected: number) {
   // Dhuhr is available separately on Fridays until the user leaves that page.
   return [0, friday && selected !== 1 ? 5 : 1, 2, 3, 4]
 }
+
+export function isPageTrack(contentWidth: number, width: number, count: number) {
+  return width > 0 && Math.abs(contentWidth - count * width) <= 1
+}

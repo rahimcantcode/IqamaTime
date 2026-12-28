@@ -37,6 +37,10 @@ appId: com.iqamatime.dfw
           retryTapIfNoChange: true
       - waitForAnimationToEnd
 - assertNotVisible: "Find 10 nearby masjids"
+- tapOn: "DFW Masjids"
+- assertNotVisible: "Follow next prayer automatically"
+- tapOn: "Close Select masjids"
+- waitForAnimationToEnd
 - takeScreenshot: 01-schedules
 - tapOn: "DFW Masjids"
 - assertVisible: "Select masjids"
@@ -70,7 +74,8 @@ appId: com.iqamatime.dfw
 - assertVisible: "Daily remembrance"
 - waitForAnimationToEnd
 - takeScreenshot: 02-dhikr
-- tapOn: "Evening"
+- tapOn:
+    id: "collection-evening"
 - assertVisible: "Evening Adhkar"
 - swipe:
     start: 52%, 77%

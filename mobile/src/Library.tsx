@@ -81,6 +81,8 @@ export function Library({ open }: { open: (slug: string) => void }) {
             {(['morning', 'evening'] as const).map((id) => (
               <Pressable
                 key={id}
+                testID={'collection-' + id}
+                accessibilityLabel={id === 'morning' ? 'Morning, after Fajr' : 'Evening, after Asr'}
                 style={s.flex}
                 accessibilityRole="button"
                 onPress={() => open(id)}

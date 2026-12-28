@@ -7,7 +7,7 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native'
 import { useReducedMotion } from './Motion'
-import { pageSlots, settledSlot } from './paging'
+import { pageSlots, settledSlot, isPageTrack } from './paging'
 
 type ScrollEvent = NativeSyntheticEvent<NativeScrollEvent>
 
@@ -32,6 +32,8 @@ export function PageStrip({
   const position = useRef({ slot, width: 0 })
   const pending = useRef<number | null>(null)
   const initial = useRef(slot)
+  const dragging = useRef(false)
+  const laidOut = useRef(0)
 
   useLayoutEffect(() => {
     if (!width) return
@@ -39,13 +41,19 @@ export function PageStrip({
     if (last.width === width && last.slot === slot) return
     const animated = !reduced && last.width === width && Math.abs(last.slot - slot) === 1
     position.current = { slot, width }
+    dragging.current = false
     pending.current = animated ? slot : null
     scroll.current?.scrollTo({ x: slot * width, animated })
   }, [slot, width, reduced])
 
   function settle({ nativeEvent: event }: ScrollEvent) {
+    // A vertical list also sends scroll events with x = 0. Treating one as
+    // horizontal would select the Isha mirror on launch or after a refresh.
+    if (!isPageTrack(event.contentSize.width, width, slots.length)) return
+    if (Platform.OS !== 'web' && !dragging.current) return
     const at = settledSlot(event.contentOffset.x, width, slots.length)
     if (at === null || (pending.current !== null && pending.current !== at)) return
+    dragging.current = false
     pending.current = null
     const page = slots[at]
     const canonical = page + Number(loop)
@@ -73,7 +81,14 @@ export function PageStrip({
           contentInsetAdjustmentBehavior="never"
           keyboardShouldPersistTaps="handled"
           contentOffset={{ x: initial.current * width, y: 0 }}
-          onScrollBeginDrag={() => {
+          onContentSizeChange={(contentWidth) => {
+            if (laidOut.current === width || !isPageTrack(contentWidth, width, slots.length)) return
+            laidOut.current = width
+            if (!dragging.current) scroll.current?.scrollTo({ x: slot * width, animated: false })
+          }}
+          onScrollBeginDrag={(e) => {
+            if (!isPageTrack(e.nativeEvent.contentSize.width, width, slots.length)) return
+            dragging.current = true
             pending.current = null
           }}
           onScrollEndDrag={(e) => {
