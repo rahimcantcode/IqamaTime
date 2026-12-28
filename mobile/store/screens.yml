@@ -28,6 +28,19 @@ appId: com.iqamatime.dfw
       - waitForAnimationToEnd
 - assertNotVisible: "Find 10 nearby masjids"
 - takeScreenshot: 01-schedules
+# Cross the day boundary both ways on the banner, then start over a list row.
+- tapOn: "Fajr adhan.*"
+- assertVisible: "Fajr iqama"
+- swipe:
+    start: 25%, 21%
+    end: 75%, 21%
+    duration: 350
+- assertVisible: "Isha iqama"
+- swipe:
+    start: 75%, 72%
+    end: 25%, 72%
+    duration: 350
+- assertVisible: "Fajr iqama"
 - tapOn:
     text: "Dhikr"
     retryTapIfNoChange: true

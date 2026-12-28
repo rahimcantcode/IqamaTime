@@ -41,15 +41,17 @@ export default function AppHeader({ card, isNext, onSettingsOpen }: Props) {
       </button>
     </div>
     <p className="muted mb-3" suppressHydrationWarning>{formatDate(now)} · {formatTime(now)}</p>
-    <div className="courtyard" data-prayer={prayer.key}>
-      <div className="prayer-art">
-        <Image src={friday ? '/art/courtyard.webp' : `/art/${prayer.key}.webp`}
-          alt="" fill unoptimized loading="eager" fetchPriority="high" />
+    <div data-prayer-swipe className="overflow-clip">
+      <div data-prayer-motion className="courtyard" data-prayer={prayer.key}>
+        <div className="prayer-art">
+          <Image src={friday ? '/art/courtyard.webp' : `/art/${prayer.key}.webp`}
+            alt="" fill unoptimized loading="eager" fetchPriority="high" />
+        </div>
+        <p className="eyebrow">{isNext && remaining > 0 ? nextLabel : label}</p>
+        <p className="mt-2 text-lg font-semibold">{prayer.displayName}</p>
+        {target && <strong>{adhanTime}</strong>}
+        <p suppressHydrationWarning>{!target ? unavailable : past ? elapsed : formatCountdownText(remaining)}</p>
       </div>
-      <p className="eyebrow">{isNext && remaining > 0 ? nextLabel : label}</p>
-      <p className="mt-2 text-lg font-semibold">{prayer.displayName}</p>
-      {target && <strong>{adhanTime}</strong>}
-      <p suppressHydrationWarning>{!target ? unavailable : past ? elapsed : formatCountdownText(remaining)}</p>
     </div>
     <p className="mt-2 text-center text-xs text-[var(--text-muted)]" suppressHydrationWarning>{getHijriDate()}</p>
     <Qibla />
